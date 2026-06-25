@@ -1,0 +1,25 @@
+{
+  "name": "@chatflow/widget",
+  "version": "0.1.0",
+  "private": true,
+  "description": "ChatFlow AI embeddable chat widget",
+  "type": "module",
+  "main": "dist/chatflow-widget.umd.js",
+  "module": "dist/chatflow-widget.es.js",
+  "scripts": {
+    "dev": "vite build --watch",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "react": "^19.2.7",
+    "react-dom": "^19.2.7"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.17",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^6.0.2",
+    "typescript": "~6.0.2",
+    "vite": "^8.1.0"
+  }
+}

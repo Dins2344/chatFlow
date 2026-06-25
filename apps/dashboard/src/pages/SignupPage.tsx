@@ -1,0 +1,95 @@
+import { useState, FormEvent } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { useAuthStore } from '../stores/auth.store';
+import { Button } from '../components/ui/Button';
+import { Input } from '../components/ui/Input';
+import { Zap } from 'lucide-react';
+import toast from 'react-hot-toast';
+
+export function SignupPage() {
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [loading, setLoading] = useState(false);
+  const signup = useAuthStore((s) => s.signup);
+  const navigate = useNavigate();
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    try {
+      await signup(name, email, password);
+      toast.success('Account created! Welcome to ChatFlow');
+      navigate('/dashboard');
+    } catch (err: unknown) {
+      const message =
+        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
+        'Signup failed';
+      toast.error(message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen flex items-center justify-center px-4">
+      <div className="fixed inset-0 overflow-hidden pointer-events-none">
+        <div className="absolute top-1/4 right-1/3 w-96 h-96 bg-primary-600/8 rounded-full blur-3xl" />
+        <div className="absolute bottom-1/3 left-1/4 w-96 h-96 bg-emerald-500/5 rounded-full blur-3xl" />
+      </div>
+
+      <div className="w-full max-w-md relative">
+        <div className="text-center mb-8">
+          <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl gradient-primary mb-4">
+            <Zap size={24} className="text-white" />
+          </div>
+          <h1 className="text-2xl font-bold text-surface-100">Create your account</h1>
+          <p className="text-surface-400 mt-1">Start building AI chatbots in minutes</p>
+        </div>
+
+        <div className="glass rounded-2xl p-8">
+          <form onSubmit={handleSubmit} className="space-y-5">
+            <Input
+              label="Name"
+              type="text"
+              placeholder="John Doe"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              required
+            />
+            <Input
+              label="Email"
+              type="email"
+              placeholder="you@example.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+            <Input
+              label="Password"
+              type="password"
+              placeholder="Min 6 characters"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+              minLength={6}
+            />
+            <Button type="submit" className="w-full" size="lg" isLoading={loading}>
+              Create Account
+            </Button>
+          </form>
+
+          <p className="text-center text-sm text-surface-400 mt-6">
+            Already have an account?{' '}
+            <Link
+              to="/login"
+              className="text-primary-400 hover:text-primary-300 font-medium transition-colors"
+            >
+              Sign in
+            </Link>
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}

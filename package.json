@@ -1,0 +1,17 @@
+{
+  "name": "chatflow-ai",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Open-source AI chatbot platform with RAG architecture",
+  "scripts": {
+    "dev": "turbo dev",
+    "build": "turbo build",
+    "lint": "turbo lint",
+    "typecheck": "turbo typecheck",
+    "clean": "turbo clean"
+  },
+  "devDependencies": {
+    "turbo": "^2.5.0"
+  },
+  "packageManager": "pnpm@9.15.0"
+}

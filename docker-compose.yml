@@ -1,0 +1,53 @@
+services:
+  # ─── MongoDB ──────────────────────────────────────
+  mongodb:
+    image: mongo:7
+    container_name: chatflow-mongodb
+    ports:
+      - '27017:27017'
+    volumes:
+      - mongodb_data:/data/db
+    environment:
+      MONGO_INITDB_DATABASE: chatflow
+    healthcheck:
+      test: echo 'db.runCommand("ping").ok' | mongosh --quiet
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ─── PostgreSQL + pgvector ────────────────────────
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: chatflow-postgres
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    environment:
+      POSTGRES_DB: chatflow_vectors
+      POSTGRES_USER: chatflow
+      POSTGRES_PASSWORD: chatflow_secret
+    healthcheck:
+      test: pg_isready -U chatflow -d chatflow_vectors
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ─── Redis ────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: chatflow-redis
+    ports:
+      - '6379:6379'
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: redis-cli ping
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  mongodb_data:
+  postgres_data:
+  redis_data:
