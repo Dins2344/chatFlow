@@ -10,7 +10,13 @@ import { documentRoutes } from './modules/documents/document.routes.js';
 import { chatRoutes } from './modules/chat/chat.routes.js';
 import { widgetRoutes } from './modules/widget/widget.routes.js';
 
+import path from 'path';
+
 const app = express();
+
+// Serve widget script static files
+const widgetDistPath = path.resolve(__dirname, '../../packages/widget/dist');
+app.use('/widget', express.static(widgetDistPath));
 
 // ─── Global Middleware ──────────────────────────────
 app.use(helmet());
