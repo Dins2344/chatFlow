@@ -4,7 +4,12 @@ export interface IDocument extends Document {
   _id: mongoose.Types.ObjectId;
   botId: mongoose.Types.ObjectId;
   fileName: string;
-  fileType: 'pdf' | 'text' | 'faq';
+  fileType: 'pdf' | 'text' | 'faq' | 'url';
+  /**
+   * For uploaded files, the path on disk. For 'url' sources this is the page
+   * URL — nothing is written to disk, so there is no file to clean up on
+   * delete (the cascade's fs.existsSync check handles that harmlessly).
+   */
   filePath: string;
   fileSize: number;
   status: 'pending' | 'processing' | 'completed' | 'failed';
@@ -28,7 +33,7 @@ const documentSchema = new Schema<IDocument>(
     },
     fileType: {
       type: String,
-      enum: ['pdf', 'text', 'faq'],
+      enum: ['pdf', 'text', 'faq', 'url'],
       required: true,
     },
     filePath: {

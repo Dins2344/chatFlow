@@ -4,12 +4,16 @@ import { Toaster } from 'react-hot-toast';
 import { useEffect } from 'react';
 import { useAuthStore } from './stores/auth.store';
 import { AppLayout } from './components/layout/AppLayout';
+import { LandingPage } from './pages/LandingPage';
 import { LoginPage } from './pages/LoginPage';
 import { SignupPage } from './pages/SignupPage';
+import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
+import { ResetPasswordPage } from './pages/ResetPasswordPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { BotsPage } from './pages/BotsPage';
 import { BotDetailPage } from './pages/BotDetailPage';
 import { ChatHistoryPage } from './pages/ChatHistoryPage';
+import { BillingPage } from './pages/BillingPage';
 import { PageLoader } from './components/ui/Spinner';
 
 const queryClient = new QueryClient({
@@ -42,6 +46,23 @@ function AppRoutes() {
   return (
     <Routes>
       {/* Public routes */}
+
+      {/* The marketing page is what a stranger sees. Signed-in users skip it
+          and go straight to their dashboard. */}
+      <Route
+        path="/"
+        element={
+          isAuthenticated ? (
+            <Navigate to="/dashboard" replace />
+          ) : (
+            <LandingPage />
+          )
+        }
+      />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      {/* Reachable while signed in: a reset link may be opened in a browser
+          that already has a session. */}
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route
         path="/login"
         element={
@@ -67,10 +88,16 @@ function AppRoutes() {
         <Route path="/bots" element={<BotsPage />} />
         <Route path="/bots/:id" element={<BotDetailPage />} />
         <Route path="/history" element={<ChatHistoryPage />} />
+        <Route path="/billing" element={<BillingPage />} />
       </Route>
 
-      {/* Default redirect */}
-      <Route path="*" element={<Navigate to="/dashboard" replace />} />
+      {/* Unknown paths land on the marketing page when signed out (a stranger
+          following a stale link should see what we do), and on the dashboard
+          when signed in. */}
+      <Route
+        path="*"
+        element={<Navigate to={isAuthenticated ? '/dashboard' : '/'} replace />}
+      />
     </Routes>
   );
 }

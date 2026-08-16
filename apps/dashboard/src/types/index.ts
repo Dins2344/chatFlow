@@ -12,6 +12,7 @@ export interface WidgetConfig {
   title: string;
   welcomeMessage: string;
   position: 'bottom-right' | 'bottom-left';
+  showBranding: boolean;
 }
 
 export interface Bot {
@@ -19,11 +20,44 @@ export interface Bot {
   name: string;
   description: string;
   userId: string;
-  model: 'openai' | 'gemini';
+  model: 'anthropic' | 'openai' | 'gemini';
   systemPrompt: string;
   widgetConfig: WidgetConfig;
+  allowedDomains: string[];
   createdAt: string;
   updatedAt: string;
+}
+
+// ─── Billing ─────────────────────────────────────
+export interface BillingStatus {
+  plan: {
+    id: 'free' | 'starter' | 'pro';
+    name: string;
+    priceUsd: number;
+    maxBots: number;
+    maxMessagesPerMonth: number;
+    maxDocumentsPerBot: number;
+    canRemoveBranding: boolean;
+  };
+  subscriptionStatus: string | null;
+  currentPeriodEnd: string | null;
+  hasBillingAccount: boolean;
+  billingConfigured: boolean;
+  usage: {
+    period: string;
+    messageCount: number;
+    limit: number;
+    remaining: number;
+    exceeded: boolean;
+  };
+}
+
+// ─── Stats ───────────────────────────────────────
+export interface DashboardStats {
+  botCount: number;
+  documentCount: number;
+  sessionCount: number;
+  messageCount: number;
 }
 
 // ─── Document ────────────────────────────────────
@@ -31,7 +65,7 @@ export interface Document {
   _id: string;
   botId: string;
   fileName: string;
-  fileType: 'pdf' | 'text' | 'faq';
+  fileType: 'pdf' | 'text' | 'faq' | 'url';
   filePath: string;
   fileSize: number;
   status: 'pending' | 'processing' | 'completed' | 'failed';

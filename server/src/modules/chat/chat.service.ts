@@ -3,14 +3,19 @@ import { Message, IMessage } from './message.model.js';
 import { Bot } from '../bots/bot.model.js';
 import { EmbeddingService } from '../../services/embedding.service.js';
 import { VectorStoreService } from '../../services/vector-store.service.js';
-import { getAIProvider } from '../../providers/provider.factory.js';
+import {
+  getChatProvider,
+  getEmbeddingProvider,
+} from '../../providers/provider.factory.js';
 import { getRedisClient } from '../../config/redis.js';
+import { UsageService } from '../usage/usage.service.js';
 import { AppError } from '../../middleware/error-handler.js';
 import { createLogger } from '../../utils/logger.js';
 import type { ChatMessage } from '../../providers/ai-provider.interface.js';
 
 const logger = createLogger('ChatService');
 const vectorStore = new VectorStoreService();
+const usageService = new UsageService();
 
 export class ChatService {
   /**
@@ -36,8 +41,9 @@ export class ChatService {
       throw new AppError('Bot not found', 404);
     }
 
-    const provider = getAIProvider(bot.model);
-    const embeddingService = new EmbeddingService(provider);
+    // Embeddings are always OpenAI; only the answering model follows bot.model.
+    const embeddingService = new EmbeddingService(getEmbeddingProvider());
+    const chatProvider = getChatProvider(bot.model);
 
     // 2. Get or create session
     let session;
@@ -89,9 +95,14 @@ export class ChatService {
         content: m.content,
       }));
 
-    // 8. Try Redis cache for identical queries
+    // 8. Try Redis cache for identical queries within the SAME session.
+    // The session ID must be part of the key: without it, two different
+    // visitors asking the same question inside the TTL receive a byte-identical
+    // answer regardless of their own conversation history.
     const redis = getRedisClient();
-    const cacheKey = `chat:${botId}:${userMessage.toLowerCase().trim()}`;
+    const cacheKey = `chat:${botId}:${session._id.toString()}:${userMessage
+      .toLowerCase()
+      .trim()}`;
     const cached = await redis.get(cacheKey);
 
     let responseText: string;
@@ -102,7 +113,7 @@ export class ChatService {
     } else {
       // 9. Generate AI response
       logger.debug('Generating AI response...');
-      responseText = await provider.generateResponse({
+      responseText = await chatProvider.generateResponse({
         systemPrompt: bot.systemPrompt,
         messages: chatHistory,
         context: context || 'No relevant context found in the knowledge base.',
@@ -110,6 +121,11 @@ export class ChatService {
 
       // Cache for 5 minutes
       await redis.setex(cacheKey, 300, responseText);
+
+      // Meter only real generations. A cache hit costs us no LLM tokens, so
+      // billing the customer for it would be charging for nothing. Recorded
+      // after the call succeeds — a failed request is not billable either.
+      await usageService.recordMessage(bot.userId.toString());
     }
 
     // 10. Store assistant message
@@ -131,14 +147,25 @@ export class ChatService {
 
   /**
    * Get all chat sessions for a bot (admin view).
+   * Scoped to the owning user — conversation transcripts contain end-user PII
+   * and bot IDs are public (they appear in every embed snippet).
    */
-  async getSessions(botId: string): Promise<
+  async getSessions(
+    botId: string,
+    userId: string
+  ): Promise<
     Array<{
       session: typeof ChatSession.prototype;
       messageCount: number;
       lastMessage?: IMessage;
     }>
   > {
+    // Verify bot belongs to user
+    const bot = await Bot.findOne({ _id: botId, userId });
+    if (!bot) {
+      throw new AppError('Bot not found', 404);
+    }
+
     const sessions = await ChatSession.find({ botId }).sort({
       createdAt: -1,
     });
@@ -165,8 +192,22 @@ export class ChatService {
 
   /**
    * Get messages for a specific session.
+   * Resolves session -> bot -> owner so one tenant cannot read another's transcripts.
    */
-  async getSessionMessages(sessionId: string): Promise<IMessage[]> {
+  async getSessionMessages(
+    sessionId: string,
+    userId: string
+  ): Promise<IMessage[]> {
+    const session = await ChatSession.findById(sessionId);
+    if (!session) {
+      throw new AppError('Session not found', 404);
+    }
+
+    const bot = await Bot.findOne({ _id: session.botId, userId });
+    if (!bot) {
+      throw new AppError('Session not found', 404);
+    }
+
     return Message.find({ sessionId }).sort({ createdAt: 1 });
   }
 }

@@ -1,4 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
+import { captureError } from '../config/sentry.js';
 
 export class AppError extends Error {
   public statusCode: number;
@@ -14,7 +15,7 @@ export class AppError extends Error {
 
 export function errorHandler(
   err: Error | AppError,
-  _req: Request,
+  req: Request,
   res: Response,
   _next: NextFunction
 ): void {
@@ -25,6 +26,13 @@ export function errorHandler(
       : process.env.NODE_ENV === 'production'
         ? 'Internal server error'
         : err.message;
+
+  // Only report what we did not anticipate. AppError covers deliberate
+  // rejections — 404s, quota limits, bad input — and alerting on those would
+  // bury the genuine bugs under thousands of routine 400s.
+  if (statusCode >= 500) {
+    captureError(err, { path: req.path, method: req.method });
+  }
 
   console.error(`[ERROR] ${statusCode} - ${err.message}`);
   if (process.env.NODE_ENV !== 'production') {

@@ -1,0 +1,52 @@
+# ── Secrets ───────────────────────────────
+# Without these lines, `COPY server ./server` bakes server/.env — real OpenAI,
+# Anthropic, Stripe and JWT credentials — into an image layer. Anyone who pulls
+# the image can read them with `docker history`, and pushing to a public
+# registry publishes them outright. Deleting the file in a later layer does NOT
+# help: the earlier layer still contains it.
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+*.pem
+*.key
+
+# ── Dependencies ──────────────────────────
+# pnpm's node_modules is a tree of symlinks into the root .pnpm store. Copying
+# it from a Windows host into a Linux image produces broken links AND
+# overwrites the correct install the deps stage just made — which is exactly
+# how `tsc: MODULE_NOT_FOUND` happens at build time.
+node_modules
+**/node_modules
+.pnpm-store
+
+# ── Build output ──────────────────────────
+dist
+**/dist
+build
+**/build
+*.tsbuildinfo
+
+# ── Local state ───────────────────────────
+server/uploads
+**/.cache
+**/coverage
+
+# ── VCS / tooling / docs ──────────────────
+.git
+.gitignore
+.github
+.vscode
+.idea
+**/*.log
+npm-debug.log*
+
+# Not needed at runtime and only invalidate layer caching.
+README.md
+CLAUDE.md
+**/CLAUDE.md
+docs
+implementation_plan.md
+deploy

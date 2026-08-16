@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect, FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
+import { Markdown } from './markdown.js';
 
 // ─── Styles (inlined for self-containment) ────────
 const STYLES = `
@@ -169,6 +170,49 @@ const STYLES = `
   .cf-input:focus { border-color: #6366f1; }
   .cf-input::placeholder { color: #64748b; }
 
+  /* Markdown output. Tight margins because these live inside chat bubbles. */
+  .cf-md-p { margin: 0 0 6px; }
+  .cf-md-p:last-child { margin-bottom: 0; }
+  .cf-md-list {
+    margin: 0 0 6px;
+    padding-left: 18px;
+  }
+  .cf-md-list:last-child { margin-bottom: 0; }
+  .cf-md-list li { margin: 2px 0; }
+  .cf-code {
+    background: rgba(148,163,184,0.18);
+    border-radius: 4px;
+    padding: 1px 4px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.9em;
+  }
+  .cf-md-pre {
+    background: rgba(15,23,42,0.6);
+    border-radius: 8px;
+    padding: 8px 10px;
+    margin: 0 0 6px;
+    overflow-x: auto;
+  }
+  .cf-md-pre:last-child { margin-bottom: 0; }
+  .cf-md-pre code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    white-space: pre;
+  }
+
+  .cf-branding {
+    padding: 0 16px 10px;
+    text-align: center;
+    font-size: 11px;
+    color: #64748b;
+  }
+  .cf-branding a {
+    color: #94a3b8;
+    text-decoration: none;
+    font-weight: 500;
+  }
+  .cf-branding a:hover { text-decoration: underline; }
+
   .cf-send {
     width: 38px;
     height: 38px;
@@ -197,11 +241,35 @@ interface WidgetConfig {
   title: string;
   welcomeMessage: string;
   position: 'bottom-right' | 'bottom-left';
+  /**
+   * Server-controlled. The config endpoint resolves this against the owner's
+   * current plan on every read, so the widget can render it as given — it is
+   * never a client-side entitlement decision.
+   */
+  showBranding?: boolean;
 }
 
 interface Message {
   role: 'user' | 'assistant';
   content: string;
+}
+
+/**
+ * Maps an HTTP status to visitor-facing copy.
+ *
+ * Deliberately vague about *why*. The person reading this is a visitor on our
+ * customer's website, not our customer — they cannot act on a quota being
+ * exhausted or a domain being unconfigured, and telling them makes the site
+ * owner look bad. The real diagnostics belong in the owner's dashboard.
+ */
+function friendlyError(status: number): string {
+  if (status === 429) {
+    return 'You’re sending messages a little quickly — please wait a moment and try again.';
+  }
+  if (status === 402 || status === 403) {
+    return 'This chat is temporarily unavailable. Please try again later.';
+  }
+  return 'Sorry, something went wrong. Please try again.';
 }
 
 // ─── Widget Component ─────────────────────────────
@@ -249,7 +317,19 @@ function ChatWidget({
         }),
       });
 
-      const data = await res.json();
+      const data = await res.json().catch(() => null);
+
+      if (!res.ok) {
+        // This widget runs on a customer's own website, in front of their
+        // visitors. Never surface billing state, quota numbers, or status
+        // codes here — a visitor seeing "monthly message limit reached"
+        // reflects badly on the site owner, not on us.
+        setMessages((prev) => [
+          ...prev,
+          { role: 'assistant', content: friendlyError(res.status) },
+        ]);
+        return;
+      }
 
       if (data.data?.sessionId) {
         setSessionId(data.data.sessionId);
@@ -313,7 +393,11 @@ function ChatWidget({
                     : undefined
                 }
               >
-                {msg.content}
+                {msg.role === 'assistant' ? (
+                  <Markdown content={msg.content} />
+                ) : (
+                  msg.content
+                )}
               </div>
             ))}
             {loading && (
@@ -344,6 +428,19 @@ function ChatWidget({
               </svg>
             </button>
           </form>
+
+          {config.showBranding !== false && (
+            <div className="cf-branding">
+              Powered by{' '}
+              <a
+                href="https://chatflow.ai"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                ChatFlow
+              </a>
+            </div>
+          )}
         </div>
       )}
 
@@ -406,6 +503,9 @@ function init() {
         title: 'Chat with us',
         welcomeMessage: 'Hi! 👋 How can I help you today?',
         position: 'bottom-right',
+        // Default to showing the badge when config is unavailable: the
+        // fallback must never hand out a paid perk for free.
+        showBranding: true,
       };
 
       const root = createRoot(container);
@@ -426,6 +526,7 @@ function init() {
             title: 'Chat with us',
             welcomeMessage: 'Hi! 👋 How can I help you today?',
             position: 'bottom-right',
+            showBranding: true,
           }}
         />
       );

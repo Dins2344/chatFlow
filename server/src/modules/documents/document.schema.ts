@@ -1,14 +1,16 @@
 import { z } from 'zod';
 
-export const uploadDocumentSchema = z.object({
+export const addUrlSchema = z.object({
+  body: z.object({
+    url: z
+      .string()
+      .trim()
+      .min(1, 'A URL is required')
+      .max(2048, 'That URL is too long'),
+  }),
   params: z.object({
     botId: z.string(),
   }),
 });
 
-export const deleteDocumentSchema = z.object({
-  params: z.object({
-    botId: z.string(),
-    documentId: z.string(),
-  }),
-});
+export type AddUrlInput = z.infer<typeof addUrlSchema>['body'];

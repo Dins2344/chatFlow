@@ -1,6 +1,7 @@
 import OpenAI from 'openai';
 import type {
-  AIProvider,
+  ChatProvider,
+  EmbeddingProvider,
   GenerateResponseParams,
 } from './ai-provider.interface.js';
 import { env } from '../config/env.js';
@@ -8,7 +9,14 @@ import { createLogger } from '../utils/logger.js';
 
 const logger = createLogger('OpenAIProvider');
 
-export class OpenAIProvider implements AIProvider {
+/**
+ * OpenAI serves both roles.
+ *
+ * Its embedding half is the sole EmbeddingProvider in the system — every
+ * vector in pgvector comes from `text-embedding-3-small` — while its chat half
+ * is one selectable option among several.
+ */
+export class OpenAIProvider implements EmbeddingProvider, ChatProvider {
   readonly name = 'openai';
   private client: OpenAI;
 
@@ -57,7 +65,7 @@ export class OpenAIProvider implements AIProvider {
     const systemMessage = `${systemPrompt}\n\n--- CONTEXT ---\n${context}\n--- END CONTEXT ---\n\nUse the above context to answer questions. If the context doesn't contain relevant information, say you don't have enough information to answer.`;
 
     const response = await this.client.chat.completions.create({
-      model: 'gpt-4o-mini',
+      model: env.OPENAI_MODEL,
       messages: [
         { role: 'system', content: systemMessage },
         ...messages.map((m) => ({

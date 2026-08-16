@@ -1,10 +1,19 @@
-import mongoose, { Schema, Document, Model } from 'mongoose';
+import mongoose, { Schema, Model } from 'mongoose';
 
 export interface IWidgetConfig {
   primaryColor: string;
   title: string;
   welcomeMessage: string;
   position: 'bottom-right' | 'bottom-left';
+  /**
+   * Whether the "Powered by ChatFlow" link shows in the widget.
+   *
+   * Stored per bot, but NOT trusted as stored: the public config endpoint
+   * forces it true for accounts whose plan cannot remove branding. A user who
+   * downgrades therefore gets the badge back automatically, without us having
+   * to rewrite their bot records.
+   */
+  showBranding: boolean;
 }
 
 export interface IBot {
@@ -12,9 +21,15 @@ export interface IBot {
   name: string;
   description: string;
   userId: mongoose.Types.ObjectId;
-  model: 'openai' | 'gemini';
+  model: 'anthropic' | 'openai' | 'gemini';
   systemPrompt: string;
   widgetConfig: IWidgetConfig;
+  /**
+   * Hostnames permitted to embed this bot's widget, e.g. ['acme.com'].
+   * Empty array means "allow any origin" so a brand-new bot works in the
+   * dashboard preview before the owner has configured anything.
+   */
+  allowedDomains: string[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -31,6 +46,10 @@ const widgetConfigSchema = new Schema<IWidgetConfig>(
       type: String,
       enum: ['bottom-right', 'bottom-left'],
       default: 'bottom-right',
+    },
+    showBranding: {
+      type: Boolean,
+      default: true,
     },
   },
   { _id: false }
@@ -57,8 +76,12 @@ const botSchema = new Schema<IBot>(
     },
     model: {
       type: String,
-      enum: ['openai', 'gemini'],
-      default: 'openai',
+      enum: ['anthropic', 'openai', 'gemini'],
+      // Gemini is the default because it is the provider this deployment has a
+      // working key for. Change to 'anthropic' once ANTHROPIC_API_KEY is set —
+      // a default the server has no credentials for makes every new bot fail
+      // on its first message.
+      default: 'gemini',
     },
     systemPrompt: {
       type: String,
@@ -68,6 +91,10 @@ const botSchema = new Schema<IBot>(
     widgetConfig: {
       type: widgetConfigSchema,
       default: () => ({}),
+    },
+    allowedDomains: {
+      type: [String],
+      default: [],
     },
   },
   {

@@ -1,8 +1,15 @@
 import { useState, useRef, useEffect, FormEvent } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { useBot } from '../hooks/useBots';
-import { useDocuments, useUploadDocument, useDeleteDocument } from '../hooks/useDocuments';
+import { useBot, useUpdateBot } from '../hooks/useBots';
+import {
+  useDocuments,
+  useUploadDocument,
+  useDeleteDocument,
+  useAddUrl,
+  useRetryDocument,
+} from '../hooks/useDocuments';
 import { useSendMessage } from '../hooks/useChat';
+import { useBillingStatus } from '../hooks/useStats';
 import { Button } from '../components/ui/Button';
 import { StatusBadge } from '../components/ui/Badge';
 import { PageLoader } from '../components/ui/Spinner';
@@ -18,13 +25,17 @@ import {
   Check,
   Bot as BotIcon,
   User,
+  Palette,
+  Link as LinkIcon,
+  Globe,
+  RotateCw,
 } from 'lucide-react';
 import { useDropzone } from 'react-dropzone';
 import { motion, AnimatePresence } from 'framer-motion';
 import toast from 'react-hot-toast';
-import type { ChatResponse } from '../types';
+import type { ChatResponse, Bot as BotType } from '../types';
 
-type Tab = 'documents' | 'chat' | 'widget';
+type Tab = 'documents' | 'chat' | 'appearance' | 'widget';
 
 export function BotDetailPage() {
   const { id: botId } = useParams<{ id: string }>();
@@ -37,6 +48,7 @@ export function BotDetailPage() {
   const tabs: { key: Tab; label: string; icon: React.ReactNode }[] = [
     { key: 'documents', label: 'Documents', icon: <FileText size={16} /> },
     { key: 'chat', label: 'Chat Preview', icon: <MessageSquare size={16} /> },
+    { key: 'appearance', label: 'Appearance', icon: <Palette size={16} /> },
     { key: 'widget', label: 'Widget Setup', icon: <Code size={16} /> },
   ];
 
@@ -86,6 +98,7 @@ export function BotDetailPage() {
         >
           {activeTab === 'documents' && <DocumentsTab botId={botId!} />}
           {activeTab === 'chat' && <ChatPreviewTab botId={botId!} />}
+          {activeTab === 'appearance' && <AppearanceTab bot={bot} />}
           {activeTab === 'widget' && <WidgetSetupTab botId={botId!} />}
         </motion.div>
       </AnimatePresence>
@@ -98,6 +111,26 @@ function DocumentsTab({ botId }: { botId: string }) {
   const { data: documents, isLoading } = useDocuments(botId);
   const uploadDoc = useUploadDocument();
   const deleteDoc = useDeleteDocument();
+  const retryDoc = useRetryDocument();
+  const addUrl = useAddUrl();
+  const [url, setUrl] = useState('');
+
+  const handleAddUrl = async (e: FormEvent) => {
+    e.preventDefault();
+    const trimmed = url.trim();
+    if (!trimmed) return;
+
+    try {
+      await addUrl.mutateAsync({ botId, url: trimmed });
+      setUrl('');
+      toast.success('Page added — training now');
+    } catch (err) {
+      const message =
+        (err as { response?: { data?: { message?: string } } })?.response?.data
+          ?.message ?? 'Could not add that page';
+      toast.error(message);
+    }
+  };
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     accept: {
@@ -126,6 +159,34 @@ function DocumentsTab({ botId }: { botId: string }) {
 
   return (
     <div className="space-y-6">
+      {/* Train from a URL — listed first because most small businesses have a
+          website but no PDF of their own business. */}
+      <form onSubmit={handleAddUrl} className="glass rounded-xl p-5">
+        <label className="block text-sm font-medium text-surface-300 mb-1.5">
+          Train from your website
+        </label>
+        <p className="text-xs text-surface-500 mb-3">
+          Paste any page — pricing, FAQ, about — and we’ll read it.
+        </p>
+        <div className="flex gap-3">
+          <input
+            value={url}
+            onChange={(e) => setUrl(e.target.value)}
+            placeholder="https://yourcompany.com/faq"
+            className="flex-1 px-4 py-2.5 rounded-lg text-sm bg-surface-900 border border-surface-700 text-surface-100 placeholder-surface-600 focus:outline-none focus:ring-2 focus:ring-primary-500/50"
+          />
+          <Button type="submit" disabled={!url.trim() || addUrl.isPending}>
+            {addUrl.isPending ? 'Adding…' : <><LinkIcon size={15} /> Add page</>}
+          </Button>
+        </div>
+      </form>
+
+      <div className="flex items-center gap-3">
+        <div className="flex-1 h-px bg-surface-800" />
+        <span className="text-xs text-surface-600 uppercase tracking-wide">or upload files</span>
+        <div className="flex-1 h-px bg-surface-800" />
+      </div>
+
       {/* Upload area */}
       <div
         {...getRootProps()}
@@ -160,19 +221,34 @@ function DocumentsTab({ botId }: { botId: string }) {
               className="glass rounded-xl px-5 py-4 flex items-center justify-between"
             >
               <div className="flex items-center gap-4">
-                <div className="w-10 h-10 rounded-lg bg-surface-800 flex items-center justify-center">
-                  <FileText size={18} className="text-surface-400" />
+                <div className="w-10 h-10 rounded-lg bg-surface-800 flex items-center justify-center shrink-0">
+                  {doc.fileType === 'url' ? (
+                    <Globe size={18} className="text-surface-400" />
+                  ) : (
+                    <FileText size={18} className="text-surface-400" />
+                  )}
                 </div>
-                <div>
-                  <p className="font-medium text-surface-200 text-sm">
+                <div className="min-w-0">
+                  <p className="font-medium text-surface-200 text-sm truncate">
                     {doc.fileName}
                   </p>
                   <div className="flex items-center gap-3 mt-0.5">
-                    <span className="text-xs text-surface-500">
-                      {formatSize(doc.fileSize)}
-                    </span>
-                    {doc.chunkCount > 0 && (
+                    {doc.fileType === 'url' ? (
+                      <a
+                        href={doc.filePath}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-xs text-surface-500 hover:text-primary-400 transition-colors truncate max-w-xs"
+                      >
+                        {doc.filePath}
+                      </a>
+                    ) : (
                       <span className="text-xs text-surface-500">
+                        {formatSize(doc.fileSize)}
+                      </span>
+                    )}
+                    {doc.chunkCount > 0 && (
+                      <span className="text-xs text-surface-500 shrink-0">
                         {doc.chunkCount} chunks
                       </span>
                     )}
@@ -180,6 +256,23 @@ function DocumentsTab({ botId }: { botId: string }) {
                 </div>
               </div>
               <div className="flex items-center gap-3">
+                {doc.status === 'failed' && (
+                  <button
+                    onClick={() =>
+                      retryDoc.mutate(
+                        { botId, documentId: doc._id },
+                        {
+                          onSuccess: () => toast.success('Retrying…'),
+                          onError: () => toast.error('Could not retry'),
+                        }
+                      )
+                    }
+                    title={doc.errorMessage || 'Retry processing'}
+                    className="p-1.5 rounded-lg hover:bg-primary-600/10 text-surface-500 hover:text-primary-400 transition-all cursor-pointer"
+                  >
+                    <RotateCw size={14} />
+                  </button>
+                )}
                 <StatusBadge status={doc.status} />
                 <button
                   onClick={() => deleteDoc.mutate({ botId, documentId: doc._id })}
@@ -310,6 +403,256 @@ function ChatPreviewTab({ botId }: { botId: string }) {
           </Button>
         </div>
       </form>
+    </div>
+  );
+}
+
+// ─── Appearance Tab ──────────────────────────────
+/**
+ * Widget theming. The backend already stored and honoured every one of these
+ * fields; there was simply no form, so every deployed widget was indigo and
+ * titled "Chat with us".
+ */
+function AppearanceTab({ bot }: { bot: BotType }) {
+  const updateBot = useUpdateBot();
+  const { data: billing } = useBillingStatus();
+
+  const [form, setForm] = useState({
+    primaryColor: bot.widgetConfig?.primaryColor ?? '#6366f1',
+    title: bot.widgetConfig?.title ?? 'Chat with us',
+    welcomeMessage:
+      bot.widgetConfig?.welcomeMessage ?? 'Hi! 👋 How can I help you today?',
+    position: bot.widgetConfig?.position ?? 'bottom-right',
+    showBranding: bot.widgetConfig?.showBranding !== false,
+    systemPrompt: bot.systemPrompt ?? '',
+  });
+
+  const canRemoveBranding = billing?.plan.canRemoveBranding ?? false;
+
+  const handleSave = async () => {
+    try {
+      await updateBot.mutateAsync({
+        botId: bot._id,
+        systemPrompt: form.systemPrompt,
+        widgetConfig: {
+          primaryColor: form.primaryColor,
+          title: form.title,
+          welcomeMessage: form.welcomeMessage,
+          position: form.position,
+          showBranding: form.showBranding,
+        },
+      });
+      toast.success('Widget updated');
+    } catch (err) {
+      // The server rejects branding removal on the free plan with a 402 and a
+      // message naming the plan — surface it rather than a generic failure.
+      const message =
+        (err as { response?: { data?: { message?: string } } })?.response?.data
+          ?.message ?? 'Failed to save changes';
+      toast.error(message);
+    }
+  };
+
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      {/* Settings */}
+      <div className="glass rounded-xl p-6 space-y-5">
+        <h3 className="font-semibold text-surface-200">Appearance</h3>
+
+        <div className="space-y-1.5">
+          <label className="block text-sm font-medium text-surface-300">
+            Accent colour
+          </label>
+          <div className="flex items-center gap-3">
+            <input
+              type="color"
+              value={form.primaryColor}
+              onChange={(e) =>
+                setForm({ ...form, primaryColor: e.target.value })
+              }
+              className="w-12 h-10 rounded-lg bg-surface-800 border border-surface-700 cursor-pointer"
+            />
+            <input
+              value={form.primaryColor}
+              onChange={(e) =>
+                setForm({ ...form, primaryColor: e.target.value })
+              }
+              className="flex-1 px-4 py-2.5 rounded-lg text-sm font-mono bg-surface-900 border border-surface-700 text-surface-100 focus:outline-none focus:ring-2 focus:ring-primary-500/50"
+            />
+          </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <label className="block text-sm font-medium text-surface-300">
+            Header title
+          </label>
+          <input
+            value={form.title}
+            maxLength={100}
+            onChange={(e) => setForm({ ...form, title: e.target.value })}
+            className="w-full px-4 py-2.5 rounded-lg text-sm bg-surface-900 border border-surface-700 text-surface-100 focus:outline-none focus:ring-2 focus:ring-primary-500/50"
+          />
+        </div>
+
+        <div className="space-y-1.5">
+          <label className="block text-sm font-medium text-surface-300">
+            Welcome message
+          </label>
+          <textarea
+            value={form.welcomeMessage}
+            maxLength={500}
+            rows={2}
+            onChange={(e) =>
+              setForm({ ...form, welcomeMessage: e.target.value })
+            }
+            className="w-full px-4 py-2.5 rounded-lg text-sm bg-surface-900 border border-surface-700 text-surface-100 focus:outline-none focus:ring-2 focus:ring-primary-500/50 resize-none"
+          />
+        </div>
+
+        <div className="space-y-1.5">
+          <label className="block text-sm font-medium text-surface-300">
+            Position
+          </label>
+          <select
+            value={form.position}
+            onChange={(e) =>
+              setForm({
+                ...form,
+                position: e.target.value as 'bottom-right' | 'bottom-left',
+              })
+            }
+            className="w-full px-4 py-2.5 rounded-lg text-sm bg-surface-900 border border-surface-700 text-surface-100 focus:outline-none focus:ring-2 focus:ring-primary-500/50"
+          >
+            <option value="bottom-right">Bottom right</option>
+            <option value="bottom-left">Bottom left</option>
+          </select>
+        </div>
+
+        <div className="flex items-start justify-between gap-4 pt-1">
+          <div>
+            <p className="text-sm font-medium text-surface-300">
+              Show “Powered by ChatFlow”
+            </p>
+            <p className="text-xs text-surface-500 mt-0.5">
+              {canRemoveBranding
+                ? 'Turn off to remove our badge from your widget.'
+                : 'Removing the badge is available on Starter and above.'}
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={!canRemoveBranding}
+            onClick={() =>
+              setForm({ ...form, showBranding: !form.showBranding })
+            }
+            className={`
+              relative w-11 h-6 rounded-full shrink-0 transition-colors
+              ${form.showBranding ? 'bg-surface-700' : 'bg-primary-600'}
+              ${canRemoveBranding ? 'cursor-pointer' : 'cursor-not-allowed opacity-50'}
+            `}
+          >
+            <span
+              className={`absolute top-0.5 w-5 h-5 rounded-full bg-white transition-all ${
+                form.showBranding ? 'left-0.5' : 'left-[22px]'
+              }`}
+            />
+          </button>
+        </div>
+
+        <div className="space-y-1.5 pt-2 border-t border-surface-800">
+          <label className="block text-sm font-medium text-surface-300 pt-3">
+            Bot personality
+          </label>
+          <p className="text-xs text-surface-500">
+            Instructions the bot follows when answering. Keep the guidance to
+            only use uploaded documents unless you want it inventing answers.
+          </p>
+          <textarea
+            value={form.systemPrompt}
+            maxLength={2000}
+            rows={5}
+            onChange={(e) => setForm({ ...form, systemPrompt: e.target.value })}
+            className="w-full px-4 py-2.5 rounded-lg text-sm bg-surface-900 border border-surface-700 text-surface-100 focus:outline-none focus:ring-2 focus:ring-primary-500/50 resize-none"
+          />
+        </div>
+
+        <Button onClick={handleSave} disabled={updateBot.isPending}>
+          {updateBot.isPending ? 'Saving…' : 'Save changes'}
+        </Button>
+      </div>
+
+      {/* Live preview */}
+      <div className="glass rounded-xl p-6">
+        <h3 className="font-semibold text-surface-200 mb-4">Preview</h3>
+        <WidgetPreview
+          primaryColor={form.primaryColor}
+          title={form.title}
+          welcomeMessage={form.welcomeMessage}
+          showBranding={form.showBranding}
+        />
+      </div>
+    </div>
+  );
+}
+
+/** A static mock of the widget panel, so changes are visible before saving. */
+function WidgetPreview({
+  primaryColor,
+  title,
+  welcomeMessage,
+  showBranding,
+}: {
+  primaryColor: string;
+  title: string;
+  welcomeMessage: string;
+  showBranding: boolean;
+}) {
+  return (
+    <div className="rounded-2xl overflow-hidden border border-surface-800 bg-surface-950 max-w-[380px]">
+      <div
+        className="px-4 py-3.5 flex items-center gap-3"
+        style={{ background: primaryColor }}
+      >
+        <div className="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center">
+          <BotIcon size={16} className="text-white" />
+        </div>
+        <div className="min-w-0">
+          <p className="text-white font-semibold text-sm truncate">
+            {title || 'Chat with us'}
+          </p>
+          <p className="text-white/70 text-[11px]">We reply instantly</p>
+        </div>
+      </div>
+
+      <div className="p-4 space-y-3 min-h-[180px]">
+        <div className="bg-surface-800 text-surface-200 text-sm px-3.5 py-2.5 rounded-2xl rounded-bl-md max-w-[85%]">
+          {welcomeMessage || 'Hi! How can I help you today?'}
+        </div>
+        <div
+          className="text-white text-sm px-3.5 py-2.5 rounded-2xl rounded-br-md max-w-[85%] ml-auto"
+          style={{ background: primaryColor }}
+        >
+          What are your opening hours?
+        </div>
+      </div>
+
+      <div className="px-4 pb-3 flex gap-2">
+        <div className="flex-1 px-3.5 py-2.5 rounded-xl bg-surface-800 border border-surface-700 text-surface-500 text-sm">
+          Type a message...
+        </div>
+        <div
+          className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+          style={{ background: primaryColor }}
+        >
+          <Send size={14} className="text-white" />
+        </div>
+      </div>
+
+      {showBranding && (
+        <p className="text-center text-[11px] text-surface-500 pb-2.5">
+          Powered by <span className="text-surface-400">ChatFlow</span>
+        </p>
+      )}
     </div>
   );
 }

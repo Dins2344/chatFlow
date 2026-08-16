@@ -1,0 +1,31 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "oxc", "node"],
+  "env": {
+    "node": true,
+    "es2022": true
+  },
+  "rules": {
+    "no-console": "warn",
+    "typescript/no-explicit-any": "warn",
+    "no-unused-vars": "warn",
+    "no-await-in-loop": "off"
+  },
+  "ignorePatterns": ["dist", "uploads", "node_modules"],
+  "overrides": [
+    {
+      "files": [
+        "src/utils/logger.ts",
+        "src/server.ts",
+        "src/config/env.ts",
+        "src/config/database.ts",
+        "src/config/redis.ts",
+        "src/config/pgvector.ts",
+        "src/middleware/error-handler.ts"
+      ],
+      "rules": {
+        "no-console": "off"
+      }
+    }
+  ]
+}

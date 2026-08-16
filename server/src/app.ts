@@ -9,6 +9,11 @@ import { botRoutes } from './modules/bots/bot.routes.js';
 import { documentRoutes } from './modules/documents/document.routes.js';
 import { chatRoutes } from './modules/chat/chat.routes.js';
 import { widgetRoutes } from './modules/widget/widget.routes.js';
+import {
+  billingRoutes,
+  billingWebhookHandler,
+} from './modules/billing/billing.routes.js';
+import { statsRoutes } from './modules/stats/stats.routes.js';
 
 import path from 'path';
 
@@ -20,13 +25,50 @@ app.use('/widget', express.static(widgetDistPath));
 
 // ─── Global Middleware ──────────────────────────────
 app.use(helmet());
-app.use(
-  cors({
-    origin: [env.DASHBOARD_URL, env.WIDGET_URL],
-    credentials: true,
-  })
-);
+
+// Behind a PaaS load balancer (Railway/Render/Fly), req.ip is the proxy's
+// address unless Express is told to trust the X-Forwarded-For header. The
+// per-IP rate limiter is useless without this — every visitor would share
+// one bucket.
+app.set('trust proxy', 1);
+
+/**
+ * CORS is split by audience, because the two halves of this API have opposite
+ * requirements:
+ *
+ *  - Dashboard/auth routes are first-party and cookie/credential bearing, so
+ *    they keep a strict two-origin allowlist.
+ *  - Widget routes are embedded on arbitrary customer websites. A fixed
+ *    allowlist would reject every real install. They accept any origin with
+ *    credentials disabled; per-bot `allowedDomains` does the actual gating
+ *    (see middleware/verify-bot-origin.ts).
+ */
+const strictCors = cors({
+  origin: [env.DASHBOARD_URL, env.WIDGET_URL],
+  credentials: true,
+});
+
+const publicWidgetCors = cors({
+  origin: true,
+  credentials: false,
+});
+
 app.use(morgan(env.NODE_ENV === 'production' ? 'combined' : 'dev'));
+
+/**
+ * The Stripe webhook is mounted HERE, ahead of express.json(), and nowhere
+ * else. Signature verification hashes the exact bytes Stripe sent; the JSON
+ * parser reserializes the body, which changes those bytes and makes every
+ * signature fail. This route therefore needs the raw Buffer.
+ *
+ * Moving this line below express.json() silently breaks all billing.
+ */
+app.post(
+  '/api/billing/webhook',
+  express.raw({ type: 'application/json' }),
+  (req, res, next) => billingWebhookHandler(req, res, next)
+);
+
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true }));
 
@@ -40,11 +82,17 @@ app.get('/api/health', (_req, res) => {
 });
 
 // ─── API Routes ─────────────────────────────────────
-app.use('/api/auth', authRoutes);
-app.use('/api/bots', botRoutes);
-app.use('/api/bots', documentRoutes);
-app.use('/api/chat', chatRoutes);
-app.use('/api/widget', widgetRoutes);
+// First-party surfaces: strict origin allowlist.
+app.use('/api/auth', strictCors, authRoutes);
+app.use('/api/bots', strictCors, botRoutes);
+app.use('/api/bots', strictCors, documentRoutes);
+// Checkout/portal/status. The webhook is mounted above, before the JSON parser.
+app.use('/api/billing', strictCors, billingRoutes);
+app.use('/api/stats', strictCors, statsRoutes);
+
+// Widget surfaces: reachable from any customer domain.
+app.use('/api/chat', publicWidgetCors, chatRoutes);
+app.use('/api/widget', publicWidgetCors, widgetRoutes);
 
 // ─── 404 Handler ────────────────────────────────────
 app.use((_req, res) => {

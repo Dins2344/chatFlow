@@ -2,6 +2,33 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
 import type { Bot, ApiResponse } from '../types';
 
+export interface ChatProviderOption {
+  id: 'anthropic' | 'openai' | 'gemini';
+  label: string;
+  model: string;
+  configured: boolean;
+}
+
+/**
+ * Which answering models the server has credentials for.
+ *
+ * The server rejects a bot configured for an unavailable provider, so this
+ * exists to show that in the picker rather than letting someone choose an
+ * option that will be refused on save.
+ */
+export function useChatProviders() {
+  return useQuery({
+    queryKey: ['bots', 'providers'],
+    queryFn: async () => {
+      const { data } = await api.get<
+        ApiResponse<{ providers: ChatProviderOption[] }>
+      >('/bots/providers');
+      return data.data.providers;
+    },
+    staleTime: 5 * 60_000,
+  });
+}
+
 export function useBots() {
   return useQuery({
     queryKey: ['bots'],
@@ -33,6 +60,7 @@ export function useCreateBot() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['bots'] });
+      queryClient.invalidateQueries({ queryKey: ['stats'] });
     },
   });
 }
@@ -61,6 +89,7 @@ export function useDeleteBot() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['bots'] });
+      queryClient.invalidateQueries({ queryKey: ['stats'] });
     },
   });
 }

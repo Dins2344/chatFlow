@@ -42,6 +42,47 @@ export function useUploadDocument() {
     },
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ['documents', variables.botId] });
+      // Keep the dashboard's document tile in step with reality.
+      queryClient.invalidateQueries({ queryKey: ['stats'] });
+    },
+  });
+}
+
+/** Adds a web page as a training source. */
+export function useAddUrl() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ botId, url }: { botId: string; url: string }) => {
+      const { data } = await api.post<ApiResponse<{ document: Document }>>(
+        `/bots/${botId}/documents/url`,
+        { url }
+      );
+      return data.data.document;
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['documents', variables.botId] });
+      queryClient.invalidateQueries({ queryKey: ['stats'] });
+    },
+  });
+}
+
+/** Re-runs ingestion for a document stuck at `failed`. */
+export function useRetryDocument() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      botId,
+      documentId,
+    }: {
+      botId: string;
+      documentId: string;
+    }) => {
+      await api.post(`/bots/${botId}/documents/${documentId}/retry`);
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['documents', variables.botId] });
     },
   });
 }
@@ -55,6 +96,8 @@ export function useDeleteDocument() {
     },
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ['documents', variables.botId] });
+      // Keep the dashboard's document tile in step with reality.
+      queryClient.invalidateQueries({ queryKey: ['stats'] });
     },
   });
 }

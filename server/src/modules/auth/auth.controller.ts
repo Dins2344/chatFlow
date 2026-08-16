@@ -29,6 +29,46 @@ export class AuthController {
     }
   }
 
+  /**
+   * Always reports success, whether or not the address has an account.
+   * A different response for unknown emails would let anyone test which
+   * addresses are registered here.
+   */
+  async forgotPassword(
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> {
+    try {
+      await authService.requestPasswordReset(req.body.email);
+      res.status(200).json({
+        status: 'success',
+        data: {
+          message:
+            'If an account exists for that address, a reset link is on its way.',
+        },
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async resetPassword(
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> {
+    try {
+      await authService.resetPassword(req.body.token, req.body.password);
+      res.status(200).json({
+        status: 'success',
+        data: { message: 'Your password has been updated. You can log in now.' },
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
   async me(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
     try {
       const user = await authService.getProfile(req.userId!);

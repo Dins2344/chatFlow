@@ -1,0 +1,114 @@
+# ChatFlow production stack — dedicated t2.micro (951 MB RAM, 6.7 GB disk).
+#
+# Three containers here; MongoDB is on Atlas. Self-hosting Mongo was attempted
+# and does not fit: the image is ~900 MB against 1.1 GB of free disk, and its
+# ~350 MB working set pushed the total past the 639 MB of available RAM.
+# Postgres stays local because pgvector on Neon would mean a network hop on
+# every similarity search, and its footprint is a third of Mongo's.
+#
+# The API image is built and pushed from a workstation, never built here:
+# `pnpm install && tsc` on a single shared vCPU is slow enough to time out.
+#
+#   docker compose -f docker-compose.prod.yml pull
+#   docker compose -f docker-compose.prod.yml up -d
+
+services:
+  api:
+    image: ${CHATFLOW_IMAGE:-dinsoncd/chatflow-api:latest}
+    container_name: chatflow-api
+    restart: unless-stopped
+    env_file: ./chatflow.env
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      # MONGODB_URI is NOT set here — it comes from chatflow.env and points at
+      # MongoDB Atlas. Self-hosting Mongo did not fit this instance: the image
+      # alone is ~900 MB against 1.1 GB of free disk, and its ~350 MB working
+      # set put the four-service total over the 639 MB of available RAM.
+      PG_CONNECTION_STRING: postgresql://chatflow:${PG_PASSWORD}@postgres:5432/chatflow_vectors
+      REDIS_URL: redis://redis:6379
+    # Loopback only — nginx on the host proxies to it. Nothing on port 4100
+    # is reachable from the internet, so the security group stays closed.
+    ports:
+      - '127.0.0.1:4100:4000'
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks: [chatflow]
+    # Roomier than it would be with Mongo local — moving Mongo to Atlas freed
+    # ~350 MB. A hard cap still matters: an unbounded leak would take Postgres
+    # down with it rather than restarting just the API.
+    mem_limit: 380m
+    logging:
+      driver: json-file
+      options: { max-size: '10m', max-file: '3' }
+
+
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: chatflow-postgres
+    restart: unless-stopped
+    expose: ['5432']
+    environment:
+      POSTGRES_DB: chatflow_vectors
+      POSTGRES_USER: chatflow
+      POSTGRES_PASSWORD: ${PG_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks: [chatflow]
+    # Postgres defaults assume it owns the machine: shared_buffers would be
+    # 128 MB and max_connections 100, each connection costing several MB. This
+    # workload is one Node process doing vector search, so a small buffer pool
+    # and a low connection cap free ~100 MB for Mongo.
+    command:
+      - postgres
+      - -c
+      - shared_buffers=48MB
+      - -c
+      - max_connections=25
+      - -c
+      - effective_cache_size=192MB
+      - -c
+      - maintenance_work_mem=32MB
+    mem_limit: 260m
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U chatflow -d chatflow_vectors']
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    logging:
+      driver: json-file
+      options: { max-size: '10m', max-file: '2' }
+
+  redis:
+    image: redis:7-alpine
+    container_name: chatflow-redis
+    restart: unless-stopped
+    expose: ['6379']
+    # No persistence: everything here is reconstructible (cache, rate-limit
+    # counters, usage mirrored to Mongo), so a bounded memory footprint is
+    # worth more than durability.
+    command: >
+      redis-server --save "" --appendonly no
+      --maxmemory 64mb --maxmemory-policy allkeys-lru
+    networks: [chatflow]
+    mem_limit: 96m
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    logging:
+      driver: json-file
+      options: { max-size: '5m', max-file: '2' }
+
+networks:
+  chatflow:
+    name: chatflow
+
+volumes:
+  postgres_data:
+    name: chatflow_postgres_data

@@ -1,5 +1,8 @@
 import { useBots } from '../hooks/useBots';
+import { useStats, useBillingStatus } from '../hooks/useStats';
 import { StatCard } from '../components/ui/Card';
+import { UsageMeter } from '../components/UsageMeter';
+import { OnboardingChecklist } from '../components/OnboardingChecklist';
 import { PageLoader } from '../components/ui/Spinner';
 import { Bot, FileText, MessageSquare, Zap } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -8,7 +11,14 @@ import { useAuthStore } from '../stores/auth.store';
 
 export function DashboardPage() {
   const { data: bots, isLoading } = useBots();
+  const { data: stats } = useStats();
+  const { data: billing } = useBillingStatus();
   const user = useAuthStore((s) => s.user);
+
+  // Stat tiles show a dash only while their query is genuinely in flight,
+  // never as a permanent placeholder.
+  const stat = (value: number | undefined) =>
+    value === undefined ? '—' : value.toLocaleString();
 
   if (isLoading) return <PageLoader />;
 
@@ -37,25 +47,39 @@ export function DashboardPage() {
       >
         <StatCard
           label="Total Bots"
-          value={bots?.length || 0}
+          value={stat(stats?.botCount ?? bots?.length)}
           icon={<Bot size={22} />}
         />
         <StatCard
           label="Documents"
-          value="—"
+          value={stat(stats?.documentCount)}
           icon={<FileText size={22} />}
         />
         <StatCard
           label="Chat Sessions"
-          value="—"
+          value={stat(stats?.sessionCount)}
           icon={<MessageSquare size={22} />}
         />
         <StatCard
-          label="AI Queries"
-          value="—"
+          label="Messages"
+          value={stat(stats?.messageCount)}
           icon={<Zap size={22} />}
         />
       </motion.div>
+
+      {stats && (
+        <OnboardingChecklist stats={stats} firstBotId={bots?.[0]?._id} />
+      )}
+
+      {billing && (
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.15 }}
+        >
+          <UsageMeter billing={billing} />
+        </motion.div>
+      )}
 
       {/* Recent bots */}
       <motion.div

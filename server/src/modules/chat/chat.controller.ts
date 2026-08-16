@@ -37,7 +37,10 @@ export class ChatController {
     next: NextFunction
   ): Promise<void> {
     try {
-      const sessions = await chatService.getSessions(req.params.botId as string);
+      const sessions = await chatService.getSessions(
+        req.params.botId as string,
+        req.userId as string
+      );
       res.json({
         status: 'success',
         data: { sessions },
@@ -56,7 +59,10 @@ export class ChatController {
     next: NextFunction
   ): Promise<void> {
     try {
-      const messages = await chatService.getSessionMessages(req.params.sessionId as string);
+      const messages = await chatService.getSessionMessages(
+        req.params.sessionId as string,
+        req.userId as string
+      );
       res.json({
         status: 'success',
         data: { messages },

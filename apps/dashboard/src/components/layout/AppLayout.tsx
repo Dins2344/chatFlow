@@ -8,6 +8,7 @@ import {
   Zap,
   Menu,
   X,
+  CreditCard,
 } from 'lucide-react';
 import { useState } from 'react';
 
@@ -15,6 +16,7 @@ const navItems = [
   { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
   { to: '/bots', icon: Bot, label: 'My Bots' },
   { to: '/history', icon: MessageSquare, label: 'Chat History' },
+  { to: '/billing', icon: CreditCard, label: 'Billing' },
 ];
 
 export function AppLayout() {

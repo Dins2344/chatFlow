@@ -1,9 +1,10 @@
-import { DocumentModel, IDocument } from './document.model.js';
+import { DocumentModel } from './document.model.js';
 import { parsePDF, parseTextFile } from '../../utils/pdf-parser.js';
+import { fetchPage } from '../../utils/web-fetcher.js';
 import { chunkText } from '../../utils/chunker.js';
 import { EmbeddingService } from '../../services/embedding.service.js';
 import { VectorStoreService } from '../../services/vector-store.service.js';
-import { getAIProvider } from '../../providers/provider.factory.js';
+import { getEmbeddingProvider } from '../../providers/provider.factory.js';
 import { Bot } from '../bots/bot.model.js';
 import { createLogger } from '../../utils/logger.js';
 
@@ -26,14 +27,17 @@ export class IngestionService {
     await doc.save();
 
     try {
-      // 1. Get the bot's AI provider
+      // 1. Confirm the bot still exists — it may have been deleted while this
+      // fire-and-forget job was queued, and ingesting orphan vectors would
+      // leave rows nothing ever cleans up.
       const bot = await Bot.findById(doc.botId);
       if (!bot) {
         throw new Error(`Bot ${doc.botId} not found`);
       }
 
-      const provider = getAIProvider(bot.model);
-      const embeddingService = new EmbeddingService(provider);
+      // Embeddings never depend on the bot's chosen answering model — every
+      // vector in pgvector must come from the same embedding model.
+      const embeddingService = new EmbeddingService(getEmbeddingProvider());
 
       // 2. Extract text
       logger.info(`Extracting text from ${doc.fileName}`);
@@ -47,8 +51,23 @@ export class IngestionService {
         }
         case 'text':
         case 'faq':
-          rawText = parseTextFile(doc.filePath);
+          rawText = await parseTextFile(doc.filePath);
           break;
+        case 'url': {
+          // For URL sources filePath holds the page URL. Re-fetching at
+          // ingestion time (rather than storing the text at creation) keeps
+          // this identical to the file path: creation is cheap, the slow work
+          // all happens in this one background job.
+          const page = await fetchPage(doc.filePath);
+          rawText = page.text;
+          doc.fileSize = page.bytes;
+          // Swap the provisional URL name for the page's real title, so the
+          // document list reads "Pricing — Acme" rather than a bare URL.
+          if (page.title) {
+            doc.fileName = page.title;
+          }
+          break;
+        }
         default:
           throw new Error(`Unsupported file type: ${doc.fileType}`);
       }

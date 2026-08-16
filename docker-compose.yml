@@ -1,3 +1,12 @@
+# Databases start by default:
+#   docker compose up -d
+#
+# To run the whole stack (API + dashboard) in containers as well:
+#   docker compose --profile app up -d --build
+#
+# The app services sit behind a profile so `docker compose up -d` stays the
+# fast path for local development, where the app itself runs via `pnpm dev`
+# with hot reload.
 services:
   # ─── MongoDB ──────────────────────────────────────
   mongodb:
@@ -46,6 +55,48 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+
+  # ─── API server ───────────────────────────────────
+  server:
+    profiles: ['app']
+    build:
+      # Context is the repo root: this is a pnpm workspace and the build needs
+      # the root lockfile and workspace manifests.
+      context: .
+      dockerfile: server/Dockerfile
+    container_name: chatflow-server
+    ports:
+      - '4000:4000'
+    env_file:
+      - .env
+    environment:
+      # Container-network hostnames override whatever .env has for localhost.
+      MONGODB_URI: mongodb://mongodb:27017/chatflow
+      PG_CONNECTION_STRING: postgresql://chatflow:chatflow_secret@postgres:5432/chatflow_vectors
+      REDIS_URL: redis://redis:6379
+      NODE_ENV: production
+      DASHBOARD_URL: http://localhost:8080
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # ─── Dashboard (nginx) ────────────────────────────
+  dashboard:
+    profiles: ['app']
+    build:
+      context: .
+      dockerfile: apps/dashboard/Dockerfile
+    container_name: chatflow-dashboard
+    ports:
+      - '8080:80'
+    depends_on:
+      - server
+    restart: unless-stopped
 
 volumes:
   mongodb_data:

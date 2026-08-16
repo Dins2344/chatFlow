@@ -1,10 +1,10 @@
-import type { AIProvider } from '../providers/ai-provider.interface.js';
+import type { EmbeddingProvider } from '../providers/ai-provider.interface.js';
 import { createLogger } from '../utils/logger.js';
 
 const logger = createLogger('EmbeddingService');
 
 export class EmbeddingService {
-  constructor(private provider: AIProvider) {}
+  constructor(private provider: EmbeddingProvider) {}
 
   /**
    * Generate embedding for a single text.
