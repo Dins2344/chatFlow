@@ -1,0 +1,57 @@
+# yaml-language-server: $schema=https://render.com/schema/render.yaml.json
+#
+# Free single-service deployment: Express serves the API, dashboard and widget
+# from one origin. Databases are external; setup steps in deploy/RENDER.md.
+services:
+  - type: web
+    name: chatflow-dctech
+    runtime: node
+    plan: free
+    region: singapore
+    branch: main
+    # --prod=false: NODE_ENV=production also applies during the build, and would
+    # otherwise skip the TypeScript and Vite devDependencies it needs.
+    buildCommand: corepack enable && pnpm install --frozen-lockfile --prod=false && pnpm -r build
+    startCommand: node server/dist/server.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 24.13.1
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true
+
+      # If Render assigns a different URL (name taken), update all three.
+      - key: DASHBOARD_URL
+        value: https://chatflow-dctech.onrender.com
+      - key: WIDGET_URL
+        value: https://chatflow-dctech.onrender.com
+      - key: APP_URL
+        value: https://chatflow-dctech.onrender.com
+
+      # Prompted for when the Blueprint is created; never stored in git.
+      - key: MONGODB_URI
+        sync: false
+      - key: PG_CONNECTION_STRING
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+
+      # Render wipes local disk on every restart, so uploads need a bucket.
+      - key: STORAGE_DRIVER
+        value: s3
+      - key: S3_REGION
+        value: auto
+      - key: S3_BUCKET
+        sync: false
+      - key: S3_ENDPOINT
+        sync: false
+      - key: S3_ACCESS_KEY_ID
+        sync: false
+      - key: S3_SECRET_ACCESS_KEY
+        sync: false

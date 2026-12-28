@@ -48,7 +48,9 @@ export class ChatService {
     // 2. Get or create session
     let session;
     if (sessionId) {
-      session = await ChatSession.findById(sessionId);
+      // Scoped by bot: the session ID comes from an anonymous caller, and an
+      // unscoped lookup would pull another tenant's transcript into this prompt.
+      session = await ChatSession.findOne({ _id: sessionId, botId });
       if (!session) {
         session = await ChatSession.create({ botId });
       }
@@ -103,7 +105,12 @@ export class ChatService {
     const cacheKey = `chat:${botId}:${session._id.toString()}:${userMessage
       .toLowerCase()
       .trim()}`;
-    const cached = await redis.get(cacheKey);
+    // The cache is an optimisation: a Redis outage must cost a cache miss, not
+    // the visitor's answer.
+    const cached = await redis.get(cacheKey).catch((error: Error) => {
+      logger.warn(`Response cache read failed: ${error.message}`);
+      return null;
+    });
 
     let responseText: string;
 
@@ -120,7 +127,9 @@ export class ChatService {
       });
 
       // Cache for 5 minutes
-      await redis.setex(cacheKey, 300, responseText);
+      await redis.setex(cacheKey, 300, responseText).catch((error: Error) => {
+        logger.warn(`Response cache write failed: ${error.message}`);
+      });
 
       // Meter only real generations. A cache hit costs us no LLM tokens, so
       // billing the customer for it would be charging for nothing. Recorded
