@@ -95,6 +95,13 @@ export class IngestionService {
       const chunkTexts = chunks.map((c) => c.content);
       const embeddings = await embeddingService.embedBatch(chunkTexts);
 
+      // Embedding a large document takes minutes, long enough for the owner to
+      // delete it or the bot. Storing now would leave rows nothing cleans up.
+      if (!(await DocumentModel.exists({ _id: doc._id }))) {
+        logger.info(`Document ${doc._id} was deleted during ingestion`);
+        return;
+      }
+
       // 5. Store in vector database
       logger.info('Storing embeddings in vector database...');
       const records = chunks.map((chunk, i) => ({

@@ -23,7 +23,7 @@ docker compose --profile app up -d --build   # whole stack in containers
 
 Docker builds take the **repository root** as context (`docker build -f server/Dockerfile .`) because this is a pnpm workspace and the build needs the root lockfile.
 
-The server refuses to boot without `JWT_SECRET` (min 16 chars) and `OPENAI_API_KEY`. Copy `.env.example` to `.env` first.
+The server refuses to boot without `JWT_SECRET` (min 16 chars) and `GEMINI_API_KEY`. Copy `.env.example` to `.env` first.
 
 ## Layout
 
@@ -42,11 +42,11 @@ These are the rules that are easy to break and expensive to fix. See `docs/archi
 **1. Every query for a bot, document, session, or message must be scoped by `userId`.**
 Bot IDs are public — they appear in the embed snippet on every customer's website — so a bot ID is not a secret and never authorizes anything. The pattern is `Bot.findOne({ _id: botId, userId })` before touching any child data; for a session, resolve session → bot → owner. On the public chat route there is no user, so scope by bot instead: `ChatSession.findOne({ _id: sessionId, botId })`. The session ID there comes from an anonymous caller, and an unscoped `findById` once let one bot's visitor pull another bot's transcript into their prompt (`tests/chat-message.test.ts`). Never `find({ botId })` on its own in an authenticated route. This rule exists because it was once broken in `chat.service.ts` and any logged-in user could read every other customer's conversation transcripts.
 
-**2. Embeddings are OpenAI-only and always 1536 dimensions.**
-`getEmbeddingProvider()` takes no argument by design. Vectors from different embedding models are not comparable, and mixing them in the `embeddings` table degrades retrieval silently — no error, just worse answers over time. Never add a second `EmbeddingProvider` implementation, and never write a vector into that table from anywhere but the ingestion pipeline. The bot's `model` field selects who *writes the answer*, never who embeds.
+**2. Embeddings are Gemini-only (`gemini-embedding-001`) and always 1536 dimensions.**
+`getEmbeddingProvider()` takes no argument by design. Vectors from different embedding models are not comparable, and mixing them in the `embeddings` table degrades retrieval silently — no error, just worse answers over time. Never add a second `EmbeddingProvider` implementation, and never write a vector into that table from anywhere but the ingestion pipeline. The bot's `model` field selects who *writes the answer*, never who embeds. Changing the embedding model means emptying the `embeddings` table and ingesting every document again.
 
 **3. Anthropic has no embeddings API.**
-Claude implements `ChatProvider` only. An `OPENAI_API_KEY` is required even for an all-Claude deployment. This is why the provider interface is split in two.
+Claude implements `ChatProvider` only. A `GEMINI_API_KEY` is required even for an all-Claude deployment. This is why the provider interface is split in two.
 
 **4. Any endpoint the widget can reach must be rate-limited and quota-checked.**
 `POST /api/chat/:botId/message` is unauthenticated — anonymous visitors use it — which makes it the one route that can burn the LLM budget without a login. It is guarded by `rateLimit`, `verifyBotOrigin`, and `enforceQuota` (the owner's monthly quota). Any new public route needs the same treatment.
@@ -72,7 +72,8 @@ Production is one Render web service (`render.yaml`, setup in `deploy/RENDER.md`
 - **`server/.env` may point at the hosted databases.** Check before running the server, a script or a delete locally. The test suite is safe; it uses in-memory Mongo.
 - **`MONGODB_URI` must include a database name** (`...mongodb.net/chatflow`). Without one, Mongo silently uses `test` and existing accounts appear to be missing.
 - **New environment variables go in `.env.example` and `render.yaml`**, with `sync: false` for secrets. Never put a real value in either: the repository is public.
-- **Documents failing and bots not answering together usually means OpenAI credits.** Every question is embedded with OpenAI first, so an empty account stops Gemini and Claude bots too. Check for a 429 before debugging code.
+- **Documents failing and bots not answering together usually means Gemini's quota.** Every question is embedded with Gemini first, so a used-up quota stops Claude bots too. The free tier allows 100 texts a minute for the whole project. Check for a 429 before debugging code.
+- **Gemini's free tier uses submitted content to improve Google products.** That includes customers' documents and visitors' questions. Move to a paid key before taking real customers.
 
 ## Module conventions
 

@@ -19,11 +19,11 @@ export const EMBEDDING_DIMENSIONS = 1536;
 /**
  * Turns text into vectors for storage in and retrieval from pgvector.
  *
- * There is deliberately only ONE implementation (OpenAI) and it is not
+ * There is deliberately only ONE implementation (Gemini) and it is not
  * user-selectable. Vectors from different embedding models are not comparable:
  * mixing them in a single table silently corrupts similarity search, with no
  * error — just steadily worse answers. Keeping this to one provider makes
- * "every row is a comparable 1536-dim OpenAI vector" an invariant rather
+ * "every row is a comparable 1536-dim Gemini vector" an invariant rather
  * than a hope.
  *
  * Anthropic offers no embeddings endpoint, which is why Claude implements
@@ -33,12 +33,13 @@ export interface EmbeddingProvider {
   readonly name: string;
 
   /**
-   * Generate an embedding vector for a single text input.
+   * Embed a question to search with.
    */
   generateEmbedding(text: string): Promise<number[]>;
 
   /**
-   * Generate embedding vectors for multiple text inputs (batch).
+   * Embed document passages to be searched. Questions and passages are embedded
+   * differently, so the two methods are not interchangeable.
    */
   generateEmbeddings(texts: string[]): Promise<number[][]>;
 }

@@ -41,7 +41,7 @@ export class ChatService {
       throw new AppError('Bot not found', 404);
     }
 
-    // Embeddings are always OpenAI; only the answering model follows bot.model.
+    // Embeddings are always Gemini; only the answering model follows bot.model.
     const embeddingService = new EmbeddingService(getEmbeddingProvider());
     const chatProvider = getChatProvider(bot.model);
 
