@@ -40,7 +40,7 @@ Each package has its own `CLAUDE.md` with rules specific to it. Read that one to
 These are the rules that are easy to break and expensive to fix. See `docs/architecture.md` for the reasoning.
 
 **1. Every query for a bot, document, session, or message must be scoped by `userId`.**
-Bot IDs are public — they appear in the embed snippet on every customer's website — so a bot ID is not a secret and never authorizes anything. The pattern is `Bot.findOne({ _id: botId, userId })` before touching any child data; for a session, resolve session → bot → owner. Never `find({ botId })` on its own in an authenticated route. This rule exists because it was once broken in `chat.service.ts` and any logged-in user could read every other customer's conversation transcripts.
+Bot IDs are public — they appear in the embed snippet on every customer's website — so a bot ID is not a secret and never authorizes anything. The pattern is `Bot.findOne({ _id: botId, userId })` before touching any child data; for a session, resolve session → bot → owner. On the public chat route there is no user, so scope by bot instead: `ChatSession.findOne({ _id: sessionId, botId })`. The session ID there comes from an anonymous caller, and an unscoped `findById` once let one bot's visitor pull another bot's transcript into their prompt (`tests/chat-message.test.ts`). Never `find({ botId })` on its own in an authenticated route. This rule exists because it was once broken in `chat.service.ts` and any logged-in user could read every other customer's conversation transcripts.
 
 **2. Embeddings are OpenAI-only and always 1536 dimensions.**
 `getEmbeddingProvider()` takes no argument by design. Vectors from different embedding models are not comparable, and mixing them in the `embeddings` table degrades retrieval silently — no error, just worse answers over time. Never add a second `EmbeddingProvider` implementation, and never write a vector into that table from anywhere but the ingestion pipeline. The bot's `model` field selects who *writes the answer*, never who embeds.
@@ -49,7 +49,7 @@ Bot IDs are public — they appear in the embed snippet on every customer's webs
 Claude implements `ChatProvider` only. An `OPENAI_API_KEY` is required even for an all-Claude deployment. This is why the provider interface is split in two.
 
 **4. Any endpoint the widget can reach must be rate-limited and quota-checked.**
-`POST /api/chat/:botId/message` is unauthenticated — anonymous visitors use it — which makes it the one route that can burn the LLM budget without a login. It is guarded by `rateLimit`, `verifyBotOrigin`, and (once billing lands) the owner's monthly quota. Any new public route needs the same treatment.
+`POST /api/chat/:botId/message` is unauthenticated — anonymous visitors use it — which makes it the one route that can burn the LLM budget without a login. It is guarded by `rateLimit`, `verifyBotOrigin`, and `enforceQuota` (the owner's monthly quota). Any new public route needs the same treatment.
 
 **5. Deleting a parent must cascade to all three stores.**
 Mongo holds documents/sessions/messages, Postgres holds embeddings, and the local disk holds uploads. There are no foreign keys between them, so nothing cascades on its own. Orphans are an unbounded storage cost and a GDPR deletion problem. See `BotService.delete` for the reference implementation.
@@ -61,7 +61,18 @@ Never trust a plan, quota, or entitlement value sent by the client. Quota checks
 `getStorage()` in `server/src/services/storage.service.ts` abstracts local disk vs S3. A direct `fs.readFile` on an upload works locally and breaks the moment `STORAGE_DRIVER=s3` or a second instance starts. A document's `filePath` is an opaque storage key, not a path — except for `fileType: 'url'` sources, where it holds the page address and there are no stored bytes.
 
 **8. Anything that talks to Redis must degrade gracefully AND fast.**
-Rate limiting, usage counters, and the response cache all tolerate Redis being down. The client is configured with `enableOfflineQueue: false` so commands fail in milliseconds — with ioredis defaults a Redis outage added ~8 seconds to every rate-limited request, which is an outage in all but name. Don't reintroduce blocking Redis calls on a request path.
+Rate limiting, usage counters, and the response cache all tolerate Redis being down. The client is configured with `enableOfflineQueue: false` so commands fail in milliseconds — with ioredis defaults a Redis outage added ~8 seconds to every rate-limited request, which is an outage in all but name. Don't reintroduce blocking Redis calls on a request path. Failing fast still means *rejecting*, so every call needs its own `.catch`: an outage should cost a cache miss, not the visitor's answer.
+
+## Deployment
+
+Production is one Render web service (`render.yaml`, setup in `deploy/RENDER.md`): Express serves the API, the widget and the built dashboard from one origin.
+
+- **Merging to `main` deploys to production.** Work on a branch and open a pull request. Before merging, run `pnpm build`, `pnpm typecheck`, `pnpm lint` and the server tests.
+- **Render's disk is wiped on every restart.** Production must stay on `STORAGE_DRIVER=s3` (Cloudflare R2).
+- **`server/.env` may point at the hosted databases.** Check before running the server, a script or a delete locally. The test suite is safe; it uses in-memory Mongo.
+- **`MONGODB_URI` must include a database name** (`...mongodb.net/chatflow`). Without one, Mongo silently uses `test` and existing accounts appear to be missing.
+- **New environment variables go in `.env.example` and `render.yaml`**, with `sync: false` for secrets. Never put a real value in either: the repository is public.
+- **Documents failing and bots not answering together usually means OpenAI credits.** Every question is embedded with OpenAI first, so an empty account stops Gemini and Claude bots too. Check for a 429 before debugging code.
 
 ## Module conventions
 
