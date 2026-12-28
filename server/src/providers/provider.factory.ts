@@ -6,6 +6,7 @@ import type {
 import { AnthropicProvider } from './anthropic.provider.js';
 import { OpenAIProvider } from './openai.provider.js';
 import { GeminiProvider } from './gemini.provider.js';
+import { GeminiEmbeddingProvider } from './gemini-embedding.provider.js';
 
 import { env } from '../config/env.js';
 
@@ -58,7 +59,7 @@ export function listChatProviders() {
 }
 
 /**
- * Returns the embedding provider. Always OpenAI — there is no argument and no
+ * Returns the embedding provider. Always Gemini — there is no argument and no
  * per-bot choice.
  *
  * Every vector in the pgvector `embeddings` table must come from the same
@@ -67,7 +68,7 @@ export function listChatProviders() {
  */
 export function getEmbeddingProvider(): EmbeddingProvider {
   if (!embeddingProvider) {
-    embeddingProvider = new OpenAIProvider();
+    embeddingProvider = new GeminiEmbeddingProvider();
   }
   return embeddingProvider;
 }

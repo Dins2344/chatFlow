@@ -37,11 +37,9 @@ services:
         sync: false
       - key: REDIS_URL
         sync: false
-      - key: OPENAI_API_KEY
-        sync: false
+      # Gemini embeds every document and question; Claude writes the answers.
       - key: ANTHROPIC_API_KEY
         sync: false
-      # Only for bots created while Gemini was the default.
       - key: GEMINI_API_KEY
         sync: false
 

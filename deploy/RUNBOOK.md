@@ -112,18 +112,15 @@ JWT_SECRET=<64+ random chars>
 JWT_EXPIRES_IN=7d
 
 # Required — the only embedding provider. Server exits at boot without it.
-OPENAI_API_KEY=sk-...
-OPENAI_MODEL=gpt-4o-mini
+GEMINI_API_KEY=...
 
 # Atlas. Include the database name, or Mongo silently uses `test`.
 MONGODB_URI=mongodb+srv://user:pass@cluster.mongodb.net/chatflow
 
 # Default answering model for new bots.
-GEMINI_API_KEY=...
-GEMINI_MODEL=gemini-3.6-flash
+ANTHROPIC_API_KEY=...
 
 # Optional, add later.
-# ANTHROPIC_API_KEY=
 # ANTHROPIC_MODEL=claude-haiku-4-5
 
 DASHBOARD_URL=https://chatflow.dctech.space
@@ -215,12 +212,12 @@ sudo certbot renew --dry-run
 
 | Symptom | Cause |
 |---|---|
-| API restarts in a loop | Missing `OPENAI_API_KEY` or short `JWT_SECRET` — `docker logs chatflow-api` states which |
+| API restarts in a loop | Missing `GEMINI_API_KEY` or short `JWT_SECRET` — `docker logs chatflow-api` states which |
 | 502 from nginx | API container down, or not listening on 127.0.0.1:4100 |
 | Chat replies fail, everything else fine | Gemini model retired — check `docker logs chatflow-api`, set a current `GEMINI_MODEL` |
 | Widget loads but cannot send | CORS: `DASHBOARD_URL`/`WIDGET_URL` must be the https origin |
 | Everything slow, high swap | Instance too small — check `free -h`, consider moving Postgres to Neon or resizing |
-| Ingestion fails with `insufficient_quota` | OpenAI account out of credit. Nothing works without it, because it is the only embedding provider |
+| Ingestion or chat fails with a Gemini limit message | Quota used up. Nothing works without it, because Gemini is the only embedding provider |
 | `/widget/...` returns 404 | Proxied to the API instead of served statically (step 6) |
 | `no space left on device` on pull | Images fill 6.7 GB quickly: `docker system prune -af`, `sudo apt-get clean` |
 | Cert expired despite the timer | Run `sudo certbot renew --dry-run`; a `standalone` authenticator cannot bind port 80 while nginx holds it |

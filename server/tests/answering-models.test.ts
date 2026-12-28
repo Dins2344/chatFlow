@@ -38,7 +38,7 @@ describe('answering models', () => {
     });
   });
 
-  // OPENAI_API_KEY is always set, so a key alone must not unlock the model.
+  // tests/setup.ts sets OPENAI_API_KEY: a key alone must not unlock the model.
   it('refuses a coming-soon model on create and update', async () => {
     const created = await api()
       .post('/api/bots')

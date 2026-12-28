@@ -22,18 +22,17 @@ const envSchema = z.object({
 
   // AI Providers
   //
-  // OPENAI_API_KEY is REQUIRED, not optional: OpenAI is the only embedding
+  // GEMINI_API_KEY is REQUIRED, not optional: Gemini is the only embedding
   // provider, so without it documents cannot be ingested and questions cannot
   // be matched against them — the whole RAG pipeline is dead. Failing at boot
   // is much better than failing halfway through a customer's first upload.
-  OPENAI_API_KEY: z.string().min(1, 'OPENAI_API_KEY is required — it powers embeddings for every bot, regardless of the chosen answering model'),
+  GEMINI_API_KEY: z.string().min(1, 'GEMINI_API_KEY is required — it powers embeddings for every bot, regardless of the chosen answering model'),
 
   // Answering models. Optional — each is only needed if a bot selects it.
   // Note: an ANTHROPIC_API_KEY is separate from a Claude.ai subscription.
   ANTHROPIC_API_KEY: z.string().optional(),
   ANTHROPIC_MODEL: z.string().default('claude-haiku-4-5'),
 
-  GEMINI_API_KEY: z.string().optional(),
   /**
    * Pinned to a specific version rather than the `-latest` alias, on evidence.
    *
@@ -59,6 +58,7 @@ const envSchema = z.object({
    */
   GEMINI_MODEL: z.string().default('gemini-3.6-flash'),
 
+  OPENAI_API_KEY: z.string().optional(),
   OPENAI_MODEL: z.string().default('gpt-4o-mini'),
 
   // CORS

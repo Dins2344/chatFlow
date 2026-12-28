@@ -16,13 +16,13 @@ Two phases, and they use different models.
 
 ```
 upload → extract text (pdf-parse) → chunk (500 chars, 50 overlap)
-       → embed each chunk (OpenAI) → INSERT into pgvector
+       → embed each chunk (Gemini) → INSERT into pgvector
 ```
 
 **Query** (every visitor message, `modules/chat/chat.service.ts`):
 
 ```
-question → embed (OpenAI) → cosine search pgvector, top 5
+question → embed (Gemini) → cosine search pgvector, top 5
          → build context block → send to the answering model with history
          → persist both messages → return answer + sources
 ```
@@ -35,13 +35,15 @@ The retrieval half determines whether the right passage is found at all. The gen
 
 **Anthropic offers no embeddings API.** Claude can write answers but cannot produce vectors. A single combined interface makes a Claude provider impossible to implement, which is what forced the split.
 
-**Embedding models are not interchangeable, and failure is silent.** Two embedding models place the same sentence at different coordinates. Mix their output in one table and cosine similarity returns confident nonsense — no exception, no log line, just gradually worse answers that look like a prompt problem. The original code made this concrete: the Gemini provider zero-padded its 768-dim vectors up to the 1536-dim column so they would fit. Structurally valid, semantically meaningless, and switching a bot's provider after ingestion corrupted its retrieval permanently.
+**Embedding models are not interchangeable, and failure is silent.** Two embedding models place the same sentence at different coordinates. Mix their output in one table and cosine similarity returns confident nonsense — no exception, no log line, just gradually worse answers that look like a prompt problem. The original code made this concrete: the Gemini provider zero-padded its 768-dim vectors up to the 1536-dim column so they would fit. Structurally valid, semantically meaningless, and switching a bot's provider after ingestion corrupted its retrieval permanently. (Today's `gemini-embedding-001` produces 1536 dimensions itself, with no padding.)
 
 Making `getEmbeddingProvider()` argument-less removes the decision. There is one embedding model, so every row is comparable by construction.
 
 **Chat models are safely interchangeable.** Changing who writes the answer alters cost and tone but invalidates no stored data. So `bot.model` selects only that.
 
-Consequence: `OPENAI_API_KEY` is required even for an all-Claude deployment. Embeddings are cheap (`text-embedding-3-small`, ~$0.02 per million tokens), so this costs cents.
+Consequence: `GEMINI_API_KEY` is required even for an all-Claude deployment.
+
+Embeddings came from OpenAI until December 2026. The move to Gemini was made to run without OpenAI credits, while the table was empty. The trade-offs are a free-tier limit of 100 texts a minute, which is why large documents are embedded in paced batches, and that Google uses free-tier content to improve its products.
 
 ## Why two databases
 

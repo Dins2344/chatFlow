@@ -10,14 +10,8 @@ import { createLogger } from '../utils/logger.js';
 const logger = createLogger('GeminiProvider');
 
 /**
- * Answer generation via Google Gemini.
- *
- * Chat only. This provider used to generate embeddings too, zero-padding
- * Gemini's 768-dim vectors up to the 1536-dim pgvector column. That produced
- * vectors which were structurally valid but not comparable to OpenAI's, so
- * similarity search silently degraded — and switching a bot's provider after
- * ingestion corrupted retrieval with no error. Embeddings are now OpenAI-only
- * (see EmbeddingProvider), which removes that failure mode by construction.
+ * Answer generation via Google Gemini. Embeddings use a different Gemini model
+ * and live in gemini-embedding.provider.ts.
  */
 export class GeminiProvider implements ChatProvider {
   readonly name = 'gemini';

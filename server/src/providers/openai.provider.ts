@@ -1,22 +1,12 @@
 import OpenAI from 'openai';
 import type {
   ChatProvider,
-  EmbeddingProvider,
   GenerateResponseParams,
 } from './ai-provider.interface.js';
 import { env } from '../config/env.js';
-import { createLogger } from '../utils/logger.js';
 
-const logger = createLogger('OpenAIProvider');
-
-/**
- * OpenAI serves both roles.
- *
- * Its embedding half is the sole EmbeddingProvider in the system — every
- * vector in pgvector comes from `text-embedding-3-small` — while its chat half
- * is one selectable option among several.
- */
-export class OpenAIProvider implements EmbeddingProvider, ChatProvider {
+/** Answer generation via OpenAI. Chat only: embeddings come from Gemini. */
+export class OpenAIProvider implements ChatProvider {
   readonly name = 'openai';
   private client: OpenAI;
 
@@ -25,38 +15,6 @@ export class OpenAIProvider implements EmbeddingProvider, ChatProvider {
       throw new Error('OPENAI_API_KEY is required for OpenAI provider');
     }
     this.client = new OpenAI({ apiKey: env.OPENAI_API_KEY });
-  }
-
-  async generateEmbedding(text: string): Promise<number[]> {
-    const response = await this.client.embeddings.create({
-      model: 'text-embedding-3-small',
-      input: text,
-    });
-    return response.data[0].embedding;
-  }
-
-  async generateEmbeddings(texts: string[]): Promise<number[][]> {
-    // OpenAI supports batch embedding
-    const batchSize = 100;
-    const allEmbeddings: number[][] = [];
-
-    for (let i = 0; i < texts.length; i += batchSize) {
-      const batch = texts.slice(i, i + batchSize);
-      logger.debug(`Processing embedding batch ${i / batchSize + 1}`);
-
-      const response = await this.client.embeddings.create({
-        model: 'text-embedding-3-small',
-        input: batch,
-      });
-
-      const embeddings = response.data
-        .sort((a, b) => a.index - b.index)
-        .map((d) => d.embedding);
-
-      allEmbeddings.push(...embeddings);
-    }
-
-    return allEmbeddings;
   }
 
   async generateResponse(params: GenerateResponseParams): Promise<string> {

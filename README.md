@@ -58,7 +58,7 @@ flowchart TD
     API --> P[("PostgreSQL + pgvector: embeddings")]
     API --> R[("Redis: cache, rate limits, usage")]
     API --> S[("Local disk or S3: uploaded files")]
-    API -->|Embeddings, always| O["OpenAI"]
+    API -->|Embeddings| G["Gemini"]
     API -->|Answers| L["Claude"]
 ```
 
@@ -67,9 +67,9 @@ flowchart TD
 
 There are no foreign keys between the data stores, so deletes are cascaded in application code. [docs/architecture.md](docs/architecture.md) explains the design decisions.
 
-### An OpenAI key is always required
+### A Gemini key is always required
 
-OpenAI creates the embeddings for every bot, whichever model writes the answers. Anthropic has no embeddings API, and vectors from different embedding models cannot be compared: mixing them makes answers worse without raising an error. If the OpenAI account runs out of credit, adding sources and answering questions both stop working for every bot.
+Gemini creates the embeddings for every bot, whichever model writes the answers. Anthropic has no embeddings API, and vectors from different embedding models cannot be compared: mixing them makes answers worse without raising an error. If the Gemini quota runs out, adding sources and answering questions both stop working for every bot.
 
 ## Technology
 
@@ -79,7 +79,7 @@ OpenAI creates the embeddings for every bot, whichever model writes the answers.
 | Widget | React, built as one self-contained script (about 65 kB gzipped) |
 | API | Node.js, Express, TypeScript, Zod |
 | Data | MongoDB (Mongoose), PostgreSQL with pgvector, Redis |
-| Embeddings | OpenAI `text-embedding-3-small` (1536 dimensions) |
+| Embeddings | Gemini `gemini-embedding-001` (1536 dimensions) |
 | Answering models | Claude Haiku 4.5. OpenAI and Gemini are coming soon. |
 | Services | Stripe (billing), Resend (email), Sentry (errors), all optional |
 | Tooling | pnpm workspaces, Turborepo, Oxlint, Vitest |
@@ -91,7 +91,7 @@ OpenAI creates the embeddings for every bot, whichever model writes the answers.
 - [Node.js](https://nodejs.org/) 22.12 or later (Render uses 24.13.1)
 - [pnpm](https://pnpm.io/) 9
 - [Docker](https://www.docker.com/), for the local databases
-- An [OpenAI API key](https://platform.openai.com/api-keys) with available credit
+- A [Gemini API key](https://aistudio.google.com/apikey) and an [Anthropic API key](https://console.anthropic.com)
 
 ### Installation
 
@@ -111,7 +111,7 @@ In `server/.env`:
    node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
    ```
 
-2. Set `OPENAI_API_KEY`.
+2. Set `GEMINI_API_KEY`.
 3. Set `ANTHROPIC_API_KEY`. Claude writes the answers for new bots.
 4. Clear the placeholder values of any models and services you are not using, such as Stripe and Resend. Otherwise the server treats them as configured.
 
@@ -160,7 +160,7 @@ The dashboard runs on port 8080 and the API on port 4000. Use this to check the 
 | Variable | Description |
 |---|---|
 | `JWT_SECRET` | Signing secret, at least 16 characters. The server will not start without it. |
-| `OPENAI_API_KEY` | Embeddings for every bot. The server will not start without it. |
+| `GEMINI_API_KEY` | Embeddings for every bot. The server will not start without it. |
 | `MONGODB_URI` | Defaults to the local container. Include a database name, or MongoDB uses `test`. |
 | `PG_CONNECTION_STRING` | Defaults to the local container. |
 | `REDIS_URL` | Defaults to the local container. |
@@ -172,8 +172,8 @@ New bots can only use Claude for now. The other keys serve bots created earlier 
 | Variable | Default |
 |---|---|
 | `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | `claude-haiku-4-5` |
-| `GEMINI_API_KEY`, `GEMINI_MODEL` | `gemini-3.6-flash` |
-| `OPENAI_MODEL` | `gpt-4o-mini` |
+| `GEMINI_MODEL` | `gemini-3.6-flash` |
+| `OPENAI_API_KEY`, `OPENAI_MODEL` | `gpt-4o-mini` |
 
 An Anthropic API key is billed separately from a Claude Pro or Max subscription.
 
@@ -288,6 +288,7 @@ The tests use an in-memory MongoDB, so Docker is not needed.
 | `chat-message.test.ts` | A visitor cannot reach another bot's conversation, and chat works when Redis is down |
 | `plan-limits.test.ts` | Bot limits, message quota, badge entitlement and published prices |
 | `answering-models.test.ts` | New bots use Claude, and coming-soon models cannot be selected |
+| `embeddings.test.ts` | Gemini limits are respected, and deleted sources leave nothing behind |
 | `auth.test.ts` | Password hashing, account enumeration and reset tokens |
 | `dashboard-hosting.test.ts` | Dashboard routes load, and missing API paths return 404 |
 
@@ -324,6 +325,7 @@ chatFlow/
 
 ## Known limitations
 
+- **Gemini's free tier is slow and shared:** it allows 100 passages or questions a minute across the whole project, so large documents take several minutes. Google also uses free-tier content to improve its products. Use a paid key for real customers.
 - **Interrupted sources:** documents are processed inside the API process, without a job queue. A restart can leave a source unfinished; delete it and add it again.
 - **Retrieval has no relevance threshold:** the five closest passages are always passed to the model, even when none are relevant.
 - **History retention is not enforced:** plans define a retention period, but older conversations are not deleted yet.

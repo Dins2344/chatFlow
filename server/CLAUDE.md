@@ -20,7 +20,7 @@ The pgvector schema is created imperatively at boot by `initPgVector()` (`CREATE
 
 Split in two deliberately (`providers/ai-provider.interface.ts`):
 
-- **`EmbeddingProvider`** — OpenAI only, not selectable, always 1536-dim. `getEmbeddingProvider()` takes no argument.
+- **`EmbeddingProvider`** — Gemini only, not selectable, always 1536-dim. `getEmbeddingProvider()` takes no argument. Use `generateEmbedding` for questions and `generateEmbeddings` for passages; they are embedded differently. Large documents are sent in paced batches to stay under the free tier's limit, so ingestion can take minutes.
 - **`ChatProvider`** — Anthropic (default), OpenAI, or Gemini, stored per bot in `bot.model`. `getChatProvider(name)`. Only Anthropic can be chosen today; the others are marked `comingSoon` in `CHAT_PROVIDER_INFO`. To release one, set that flag to `false`. Bots already on a coming-soon model must keep working.
 
 Adding a chat provider means: implement `ChatProvider`, add a case to `getChatProvider`, extend the `ChatProviderName` union, the Mongoose enum in `bot.model.ts`, the zod enum in `bot.schema.ts`, and the dashboard's dropdown and type.
@@ -44,7 +44,7 @@ Assume it will be found and abused — bot IDs are printed in the embed snippet 
 
 `pnpm --filter @chatflow/server test` — vitest + supertest against an in-memory MongoDB, so no Docker is required. `tests/global-setup.ts` boots one mongod for the whole run; a per-file instance is slow enough to blow the hook timeout.
 
-Coverage is deliberately narrow: tenant isolation, plan limits, and auth — the paths where a bug leaks customer data or costs money. `tests/tenant-isolation.test.ts` is the regression suite for the cross-tenant leak; **if it fails, stop and fix it before shipping.**
+Coverage is deliberately narrow: tenant isolation, plan limits, embeddings, and auth — the paths where a bug leaks customer data or costs money. `tests/tenant-isolation.test.ts` is the regression suite for the cross-tenant leak; **if it fails, stop and fix it before shipping.**
 
 Redis and pgvector are not available in tests. That is intentional — it exercises the graceful-degradation paths.
 
