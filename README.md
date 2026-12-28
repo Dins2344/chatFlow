@@ -29,7 +29,7 @@ ChatFlow lets a business add a chatbot to its website that answers from its own 
 
 - Add sources from a web page URL or by uploading PDF, TXT or MD files (up to 20 MB each)
 - Try a bot in the dashboard and see the passages it was given for each reply
-- Choose the answering model per bot: Claude, OpenAI or Gemini
+- Answers written by Claude Haiku, with OpenAI and Gemini models coming soon
 - Customise the widget's colour, title, welcome message, position and the bot's instructions, with a live preview
 - Read visitor conversations for each bot
 
@@ -59,11 +59,11 @@ flowchart TD
     API --> R[("Redis: cache, rate limits, usage")]
     API --> S[("Local disk or S3: uploaded files")]
     API -->|Embeddings, always| O["OpenAI"]
-    API -->|Answers, per bot| L["Claude, OpenAI or Gemini"]
+    API -->|Answers| L["Claude"]
 ```
 
 1. **Adding a source:** text is extracted, split into chunks of about 500 characters, embedded, and stored in pgvector.
-2. **Answering a question:** the question is embedded, the five closest passages are retrieved, and the bot's chosen model writes an answer from them.
+2. **Answering a question:** the question is embedded, the five closest passages are retrieved, and Claude writes an answer from them.
 
 There are no foreign keys between the data stores, so deletes are cascaded in application code. [docs/architecture.md](docs/architecture.md) explains the design decisions.
 
@@ -80,7 +80,7 @@ OpenAI creates the embeddings for every bot, whichever model writes the answers.
 | API | Node.js, Express, TypeScript, Zod |
 | Data | MongoDB (Mongoose), PostgreSQL with pgvector, Redis |
 | Embeddings | OpenAI `text-embedding-3-small` (1536 dimensions) |
-| Answering models | Gemini 3.6 Flash (default), Claude Haiku 4.5, GPT-4o mini |
+| Answering models | Claude Haiku 4.5. OpenAI and Gemini are coming soon. |
 | Services | Stripe (billing), Resend (email), Sentry (errors), all optional |
 | Tooling | pnpm workspaces, Turborepo, Oxlint, Vitest |
 
@@ -112,7 +112,7 @@ In `server/.env`:
    ```
 
 2. Set `OPENAI_API_KEY`.
-3. Set `GEMINI_API_KEY`, the default answering model for new bots, or `ANTHROPIC_API_KEY` to use Claude. OpenAI needs no extra key.
+3. Set `ANTHROPIC_API_KEY`. Claude writes the answers for new bots.
 4. Clear the placeholder values of any models and services you are not using, such as Stripe and Resend. Otherwise the server treats them as configured.
 
 Build the widget once, then start everything:
@@ -166,6 +166,8 @@ The dashboard runs on port 8080 and the API on port 4000. Use this to check the 
 | `REDIS_URL` | Defaults to the local container. |
 
 **Answering models**
+
+New bots can only use Claude for now. The other keys serve bots created earlier with those models.
 
 | Variable | Default |
 |---|---|
@@ -285,6 +287,7 @@ The tests use an in-memory MongoDB, so Docker is not needed.
 | `tenant-isolation.test.ts` | One account cannot read another account's bots or conversations |
 | `chat-message.test.ts` | A visitor cannot reach another bot's conversation, and chat works when Redis is down |
 | `plan-limits.test.ts` | Bot limits, message quota, badge entitlement and published prices |
+| `answering-models.test.ts` | New bots use Claude, and coming-soon models cannot be selected |
 | `auth.test.ts` | Password hashing, account enumeration and reset tokens |
 | `dashboard-hosting.test.ts` | Dashboard routes load, and missing API paths return 404 |
 

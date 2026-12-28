@@ -21,30 +21,32 @@ const vectorStore = new VectorStoreService();
 
 export class BotService {
   /**
-   * Rejects an answering model the server has no credentials for.
+   * Rejects an answering model that is not released yet, or that the server has
+   * no credentials for.
    *
    * Checked at create and update time so the owner sees it immediately in the
    * dashboard, rather than a visitor hitting a broken bot on their website.
    */
-  private assertProviderConfigured(model?: ChatProviderName): void {
+  private assertProviderAvailable(model?: ChatProviderName): void {
     if (!model) return;
-    if (isChatProviderConfigured(model)) return;
+    const { label, comingSoon } = CHAT_PROVIDER_INFO[model];
+    if (!comingSoon && isChatProviderConfigured(model)) return;
 
-    const { label } = CHAT_PROVIDER_INFO[model];
+    const problem = comingSoon ? 'is coming soon' : 'is not configured on this server';
     const available = listChatProviders()
-      .filter((p) => p.configured)
+      .filter((p) => p.configured && !p.comingSoon)
       .map((p) => p.label);
 
     throw new AppError(
       available.length > 0
-        ? `${label} is not configured on this server. Available: ${available.join(', ')}.`
-        : `${label} is not configured on this server, and no answering model is currently available.`,
+        ? `${label} ${problem}. Available: ${available.join(', ')}.`
+        : `${label} ${problem}, and no answering model is currently available.`,
       400
     );
   }
 
   async create(userId: string, input: CreateBotInput): Promise<IBot> {
-    this.assertProviderConfigured(input.model);
+    this.assertProviderAvailable(input.model);
 
     // Enforce the plan's bot allowance. Checked server-side because the
     // dashboard's copy of the limit is display only — anyone can call the API
@@ -88,7 +90,7 @@ export class BotService {
   }
 
   async update(botId: string, userId: string, input: UpdateBotInput): Promise<IBot> {
-    this.assertProviderConfigured(input.model);
+    this.assertProviderAvailable(input.model);
 
     // Removing the badge is a paid perk. Rejecting the write with a clear
     // message beats silently ignoring it — the user would otherwise toggle it

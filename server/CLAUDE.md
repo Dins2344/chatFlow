@@ -21,7 +21,7 @@ The pgvector schema is created imperatively at boot by `initPgVector()` (`CREATE
 Split in two deliberately (`providers/ai-provider.interface.ts`):
 
 - **`EmbeddingProvider`** — OpenAI only, not selectable, always 1536-dim. `getEmbeddingProvider()` takes no argument.
-- **`ChatProvider`** — Gemini (default for new bots), Anthropic, or OpenAI, selected per bot via `bot.model`. `getChatProvider(name)`.
+- **`ChatProvider`** — Anthropic (default), OpenAI, or Gemini, stored per bot in `bot.model`. `getChatProvider(name)`. Only Anthropic can be chosen today; the others are marked `comingSoon` in `CHAT_PROVIDER_INFO`. To release one, set that flag to `false`. Bots already on a coming-soon model must keep working.
 
 Adding a chat provider means: implement `ChatProvider`, add a case to `getChatProvider`, extend the `ChatProviderName` union, the Mongoose enum in `bot.model.ts`, the zod enum in `bot.schema.ts`, and the dashboard's dropdown and type.
 

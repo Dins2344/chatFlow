@@ -77,11 +77,9 @@ const botSchema = new Schema<IBot>(
     model: {
       type: String,
       enum: ['anthropic', 'openai', 'gemini'],
-      // Gemini is the default because it is the provider this deployment has a
-      // working key for. Change to 'anthropic' once ANTHROPIC_API_KEY is set —
-      // a default the server has no credentials for makes every new bot fail
-      // on its first message.
-      default: 'gemini',
+      // Needs ANTHROPIC_API_KEY: a default the server has no credentials for
+      // makes every new bot fail on its first message.
+      default: 'anthropic',
     },
     systemPrompt: {
       type: String,

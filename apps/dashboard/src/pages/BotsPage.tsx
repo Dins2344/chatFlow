@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import {
   useBots,
   useCreateBot,
@@ -23,21 +23,9 @@ export function BotsPage() {
     name: string;
     description: string;
     model: 'anthropic' | 'openai' | 'gemini';
-  }>({ name: '', description: '', model: 'gemini' });
+  }>({ name: '', description: '', model: 'anthropic' });
 
-  const firstConfigured = providers?.find((p) => p.configured)?.id;
-  const noProviders = providers !== undefined && !firstConfigured;
-
-  // Match the server's default, then fall back to whatever is actually
-  // configured — pointing the form at a provider with no key would leave a
-  // disabled option selected and fail on save.
-  useEffect(() => {
-    if (!providers || !firstConfigured) return;
-    const selected = providers.find((p) => p.id === newBot.model);
-    if (!selected?.configured) {
-      setNewBot((prev) => ({ ...prev, model: firstConfigured }));
-    }
-  }, [providers, firstConfigured, newBot.model]);
+  const noProviders = providers?.every((p) => p.comingSoon || !p.configured);
 
   const handleCreate = async () => {
     if (!newBot.name.trim()) {
@@ -48,11 +36,7 @@ export function BotsPage() {
       await createBot.mutateAsync(newBot);
       toast.success('Bot created');
       setShowCreate(false);
-      setNewBot({
-        name: '',
-        description: '',
-        model: firstConfigured ?? 'gemini',
-      });
+      setNewBot({ name: '', description: '', model: 'anthropic' });
     } catch (err) {
       // Surface the server's message — it names which providers ARE
       // available, or which plan limit was hit.
@@ -151,26 +135,23 @@ export function BotsPage() {
               className="field"
             >
               {/* Options come from the server, which reports the model ID it
-                  will actually call and whether it has a key for it. An
-                  unconfigured provider is shown but disabled — hiding it
-                  entirely would leave someone wondering where Gemini went. */}
+                  will actually call and whether it can be chosen yet. */}
               {(providers ?? []).map((p) => (
-                <option key={p.id} value={p.id} disabled={!p.configured}>
-                  {p.label} ({p.model})
-                  {p.configured ? '' : ' — not configured'}
+                <option key={p.id} value={p.id} disabled={p.comingSoon || !p.configured}>
+                  {p.comingSoon
+                    ? `${p.label} (coming soon)`
+                    : `${p.label} (${p.model})${p.configured ? '' : ', not configured'}`}
                 </option>
               ))}
             </select>
             {noProviders ? (
               <p className="text-sm text-orange-300">
-                No answering model is configured on the server. Add an
-                ANTHROPIC_API_KEY, OPENAI_API_KEY, or GEMINI_API_KEY.
+                No answering model is available. Add an ANTHROPIC_API_KEY on the
+                server.
               </p>
             ) : (
               <p className="text-sm text-surface-400">
-                Controls how answers are written. Document search always uses
-                the same engine, so you can change this any time without
-                retraining.
+                Writes your bot's replies. More models are on the way.
               </p>
             )}
           </div>

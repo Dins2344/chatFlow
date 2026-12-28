@@ -7,12 +7,13 @@ export interface ChatProviderOption {
   label: string;
   model: string;
   configured: boolean;
+  comingSoon: boolean;
 }
 
 /**
- * Which answering models the server has credentials for.
+ * Which answering models exist, and which can be chosen now.
  *
- * The server rejects a bot configured for an unavailable provider, so this
+ * The server rejects a bot set to an unavailable provider, so this
  * exists to show that in the picker rather than letting someone choose an
  * option that will be refused on save.
  */

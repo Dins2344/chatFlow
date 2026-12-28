@@ -9,6 +9,7 @@
 process.env.NODE_ENV = 'test';
 process.env.JWT_SECRET = 'test-secret-at-least-16-chars-long';
 process.env.OPENAI_API_KEY = 'sk-test-not-used-no-network-calls';
+process.env.ANTHROPIC_API_KEY = 'sk-ant-test-not-used-no-network-calls';
 process.env.STRIPE_SECRET_KEY = 'sk_test_fake';
 process.env.STRIPE_WEBHOOK_SECRET = 'whsec_test_fake';
 process.env.STRIPE_PRICE_STARTER = 'price_starter_test';
