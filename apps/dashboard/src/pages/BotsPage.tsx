@@ -1,17 +1,16 @@
 import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
 import {
   useBots,
   useCreateBot,
   useDeleteBot,
   useChatProviders,
 } from '../hooks/useBots';
+import { BotList } from '../components/BotList';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { Modal } from '../components/ui/Modal';
 import { PageLoader } from '../components/ui/Spinner';
-import { Bot, Plus, Trash2, ChevronRight } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { Plus, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 export function BotsPage() {
@@ -47,7 +46,7 @@ export function BotsPage() {
     }
     try {
       await createBot.mutateAsync(newBot);
-      toast.success('Bot created!');
+      toast.success('Bot created');
       setShowCreate(false);
       setNewBot({
         name: '',
@@ -65,7 +64,7 @@ export function BotsPage() {
   };
 
   const handleDelete = async (botId: string, botName: string) => {
-    if (!confirm(`Delete "${botName}"? This action cannot be undone.`)) return;
+    if (!confirm(`Delete "${botName}" with its sources and conversations? This can't be undone.`)) return;
     try {
       await deleteBot.mutateAsync(botId);
       toast.success('Bot deleted');
@@ -77,79 +76,40 @@ export function BotsPage() {
   if (isLoading) return <PageLoader />;
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-surface-100">My Bots</h1>
-          <p className="text-surface-400 text-sm mt-1">
-            Manage your AI chatbots
-          </p>
-        </div>
-        <Button onClick={() => setShowCreate(true)}>
-          <Plus size={16} /> New Bot
-        </Button>
-      </div>
+    <div className="space-y-8">
+      <header className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="text-4xl font-semibold tracking-tight text-surface-50">Bots</h1>
+        {bots && bots.length > 0 && (
+          <Button onClick={() => setShowCreate(true)}>
+            <Plus size={17} /> New bot
+          </Button>
+        )}
+      </header>
 
-      {/* Bots grid */}
       {bots && bots.length > 0 ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {bots.map((bot, i) => (
-            <motion.div
-              key={bot._id}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.05 }}
-              className="glass rounded-xl p-5 group hover:border-primary-500/30 hover:glow-sm transition-all duration-300"
+        <BotList
+          bots={bots}
+          action={(bot) => (
+            <button
+              type="button"
+              onClick={() => handleDelete(bot._id, bot.name)}
+              className="icon-button hover:text-rose-300"
+              aria-label={`Delete ${bot.name}`}
+              title="Delete bot"
             >
-              <div className="flex items-start justify-between mb-3">
-                <div className="flex items-center gap-3">
-                  <div className="w-11 h-11 rounded-xl bg-primary-600/15 flex items-center justify-center text-primary-400 group-hover:scale-110 transition-transform">
-                    <Bot size={22} />
-                  </div>
-                  <div>
-                    <h3 className="font-semibold text-surface-100">{bot.name}</h3>
-                    <p className="text-xs text-surface-500 capitalize">{bot.model} model</p>
-                  </div>
-                </div>
-                <button
-                  onClick={(e) => {
-                    e.preventDefault();
-                    handleDelete(bot._id, bot.name);
-                  }}
-                  className="p-1.5 rounded-lg opacity-0 group-hover:opacity-100 hover:bg-red-600/10 text-surface-500 hover:text-red-400 transition-all cursor-pointer"
-                >
-                  <Trash2 size={14} />
-                </button>
-              </div>
-              {bot.description && (
-                <p className="text-sm text-surface-400 mb-4 line-clamp-2">
-                  {bot.description}
-                </p>
-              )}
-              <Link
-                to={`/bots/${bot._id}`}
-                className="flex items-center gap-1 text-sm text-primary-400 hover:text-primary-300 font-medium transition-colors"
-              >
-                Manage <ChevronRight size={14} />
-              </Link>
-            </motion.div>
-          ))}
-        </div>
+              <Trash2 size={16} />
+            </button>
+          )}
+        />
       ) : (
-        <div className="glass rounded-xl p-16 text-center">
-          <div className="w-20 h-20 rounded-2xl bg-primary-600/10 flex items-center justify-center mx-auto mb-5">
-            <Bot size={36} className="text-primary-400" />
-          </div>
-          <h3 className="text-xl font-semibold text-surface-200 mb-2">
-            Create your first bot
-          </h3>
-          <p className="text-surface-400 mb-6 max-w-md mx-auto">
-            Upload PDFs, train with your content, and deploy an AI chatbot
-            anywhere with a simple embed code.
+        <div className="panel px-6 py-14 sm:px-12">
+          <h2 className="text-2xl font-semibold text-surface-50">Create your first bot</h2>
+          <p className="mt-2 mb-7 max-w-[52ch] text-surface-300">
+            Give it a name, add a page or PDF for it to read, then paste one
+            script tag into your website.
           </p>
           <Button size="lg" onClick={() => setShowCreate(true)}>
-            <Plus size={18} /> Create Bot
+            <Plus size={18} /> Create a bot
           </Button>
         </div>
       )}
@@ -158,11 +118,11 @@ export function BotsPage() {
       <Modal
         isOpen={showCreate}
         onClose={() => setShowCreate(false)}
-        title="Create New Bot"
+        title="Create a bot"
       >
         <div className="space-y-4">
           <Input
-            label="Bot Name"
+            label="Name"
             placeholder="My Customer Support Bot"
             value={newBot.name}
             onChange={(e) => setNewBot({ ...newBot, name: e.target.value })}
@@ -176,10 +136,11 @@ export function BotsPage() {
             }
           />
           <div className="space-y-1.5">
-            <label className="block text-sm font-medium text-surface-300">
+            <label htmlFor="bot-model" className="block text-sm font-medium text-surface-200">
               Answering model
             </label>
             <select
+              id="bot-model"
               value={newBot.model}
               onChange={(e) =>
                 setNewBot({
@@ -187,7 +148,7 @@ export function BotsPage() {
                   model: e.target.value as 'anthropic' | 'openai' | 'gemini',
                 })
               }
-              className="w-full px-4 py-2.5 rounded-lg text-sm bg-surface-900 border border-surface-700 text-surface-100 focus:outline-none focus:ring-2 focus:ring-primary-500/50"
+              className="field"
             >
               {/* Options come from the server, which reports the model ID it
                   will actually call and whether it has a key for it. An
@@ -201,12 +162,12 @@ export function BotsPage() {
               ))}
             </select>
             {noProviders ? (
-              <p className="text-xs text-amber-400">
+              <p className="text-sm text-orange-300">
                 No answering model is configured on the server. Add an
                 ANTHROPIC_API_KEY, OPENAI_API_KEY, or GEMINI_API_KEY.
               </p>
             ) : (
-              <p className="text-xs text-surface-500">
+              <p className="text-sm text-surface-400">
                 Controls how answers are written. Document search always uses
                 the same engine, so you can change this any time without
                 retraining.
@@ -226,7 +187,7 @@ export function BotsPage() {
               isLoading={createBot.isPending}
               className="flex-1"
             >
-              Create Bot
+              Create bot
             </Button>
           </div>
         </div>

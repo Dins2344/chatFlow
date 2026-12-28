@@ -111,10 +111,10 @@ export default function App() {
           position="top-right"
           toastOptions={{
             style: {
-              background: '#1e293b',
-              color: '#e2e8f0',
+              background: '#272157',
+              color: '#f4f2fd',
               borderRadius: '12px',
-              border: '1px solid rgba(148, 163, 184, 0.1)',
+              border: '1px solid #3a3373',
             },
           }}
         />

@@ -9,7 +9,7 @@ Read the root `CLAUDE.md` first.
 - **TanStack Query owns all server state.** Data fetching, caching, and invalidation go through hooks in `hooks/`. Do not `useState` server data or call `api` directly from a component.
 - **Zustand owns client state only** (`stores/auth.store.ts`) — the auth token and current user. Nothing that belongs to the server.
 - **All HTTP goes through `lib/api.ts`.** The axios instance attaches the bearer token and redirects to `/login` on a 401. Bypassing it means an unauthenticated request that fails confusingly.
-- **TailwindCSS v4** via the Vite plugin. There is no `tailwind.config.js`; theme tokens are in the CSS. Match the existing dark glass look (`glass`, `surface-*`, `primary-*`, `gradient-text`) rather than introducing new colors.
+- **TailwindCSS v4** via the Vite plugin. There is no `tailwind.config.js`; theme tokens are in the CSS. Use the `panel`, `field`, `link` and `icon-button` classes and the `surface-*` / `primary-*` tokens in `index.css` rather than introducing new colors. `signal` (marigold) means one thing only: content that came from, or is being read from, the customer's sources. Never use it as a general accent.
 - Mutations report outcomes with `react-hot-toast`.
 
 ## Adding a feature that talks to the API

@@ -1,5 +1,4 @@
-import { ReactNode, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { ReactNode, useEffect, useId, useRef } from 'react';
 import { X } from 'lucide-react';
 
 interface ModalProps {
@@ -16,59 +15,42 @@ const sizes = {
   lg: 'max-w-2xl',
 };
 
+/**
+ * Native modal dialog: the browser supplies the focus trap, Escape, the inert
+ * page behind it, and focus return. Clicking the backdrop deliberately does
+ * nothing, because these dialogs hold forms and a stray click would close them.
+ */
 export function Modal({ isOpen, onClose, title, children, size = 'md' }: ModalProps) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+
   useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
+    const dialog = ref.current;
+    if (isOpen && dialog && !dialog.open) {
+      dialog.showModal();
+      // React drops the `autofocus` attribute, so the browser would otherwise
+      // land on the close button.
+      dialog.querySelector<HTMLElement>('input, select, textarea')?.focus();
     }
-    return () => {
-      document.body.style.overflow = '';
-    };
+    if (!isOpen && dialog?.open) dialog.close();
   }, [isOpen]);
 
   return (
-    <AnimatePresence>
-      {isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          {/* Backdrop */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
-            onClick={onClose}
-          />
-
-          {/* Modal */}
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95, y: 20 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 20 }}
-            transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-            className={`
-              relative w-full ${sizes[size]}
-              bg-surface-900 border border-surface-700
-              rounded-2xl shadow-2xl
-            `}
-          >
-            {/* Header */}
-            <div className="flex items-center justify-between px-6 py-4 border-b border-surface-800">
-              <h2 className="text-lg font-semibold text-surface-100">{title}</h2>
-              <button
-                onClick={onClose}
-                className="p-1.5 rounded-lg hover:bg-surface-800 text-surface-400 hover:text-surface-200 transition-colors cursor-pointer"
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            {/* Content */}
-            <div className="px-6 py-4">{children}</div>
-          </motion.div>
-        </div>
-      )}
-    </AnimatePresence>
+    <dialog
+      ref={ref}
+      aria-labelledby={titleId}
+      onClose={onClose}
+      className={`dialog ${sizes[size]}`}
+    >
+      <div className="flex items-center justify-between gap-4 pl-6 pr-4 pt-5">
+        <h1 id={titleId} className="text-xl font-semibold text-surface-50">
+          {title}
+        </h1>
+        <button type="button" onClick={onClose} className="icon-button" aria-label="Close">
+          <X size={18} />
+        </button>
+      </div>
+      <div className="px-6 pt-4 pb-6">{children}</div>
+    </dialog>
   );
 }

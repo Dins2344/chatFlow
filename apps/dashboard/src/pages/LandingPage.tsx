@@ -1,17 +1,11 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { motion } from 'framer-motion';
-import {
-  Bot,
-  Globe,
-  Code,
-  MessageSquare,
-  Check,
-  ArrowRight,
-} from 'lucide-react';
+import { Check, Copy } from 'lucide-react';
 import { api } from '../lib/api';
-import { Button } from '../components/ui/Button';
+import { Logo } from '../components/Logo';
+import { SourceTrace } from '../components/SourceTrace';
+import { buttonClass } from '../components/ui/buttonClass';
 import type { ApiResponse } from '../types';
 
 interface PublicPlan {
@@ -43,8 +37,54 @@ function usePublicPlans() {
   });
 }
 
+const steps = [
+  {
+    title: 'Add your content',
+    body: 'Paste a page from your website or upload a PDF. Most businesses start with their FAQ or pricing page.',
+  },
+  {
+    title: 'Try it yourself',
+    body: 'Ask the questions your customers ask, and see which passages each answer was based on.',
+  },
+  {
+    title: 'Put it on your site',
+    body: 'Paste one script tag into your site and set the chat window to your brand colour.',
+  },
+];
+
+function EmbedSnippet() {
+  const [copied, setCopied] = useState(false);
+  const origin = window.location.origin;
+  const code = `<script
+  src="${origin}/widget/chatflow-widget.iife.js"
+  data-bot-id="your-bot-id"
+  data-api-url="${origin}"
+  defer>
+</script>`;
+
+  const copy = async () => {
+    await navigator.clipboard.writeText(code);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  return (
+    <div className="panel min-w-0 overflow-hidden">
+      <div className="flex justify-end p-2 pb-0">
+        <button type="button" onClick={copy} className={buttonClass('ghost', 'sm')}>
+          {copied ? <Check size={15} /> : <Copy size={15} />}
+          {copied ? 'Copied' : 'Copy'}
+        </button>
+      </div>
+      <pre className="overflow-x-auto px-6 pb-6 pt-1 font-mono text-sm leading-relaxed text-surface-200">
+        {code}
+      </pre>
+    </div>
+  );
+}
+
 export function LandingPage() {
-  const { data: plans } = usePublicPlans();
+  const { data: plans, isError } = usePublicPlans();
 
   // The strongest sales asset we have is the product working. Load our own
   // widget on this page so a visitor can interrogate it before signing up.
@@ -64,215 +104,148 @@ export function LandingPage() {
   }, [demoBotId]);
 
   return (
-    <div className="min-h-screen bg-surface-950">
-      {/* Nav */}
-      <header className="border-b border-surface-800/60">
-        <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-primary-600/15 flex items-center justify-center">
-              <Bot size={18} className="text-primary-400" />
-            </div>
-            <span className="font-semibold text-surface-100">ChatFlow</span>
-          </div>
-          <nav className="flex items-center gap-2">
-            <a
-              href="#pricing"
-              className="px-3 py-2 text-sm text-surface-400 hover:text-surface-200 transition-colors"
-            >
-              Pricing
-            </a>
-            <Link
-              to="/login"
-              className="px-3 py-2 text-sm text-surface-400 hover:text-surface-200 transition-colors"
-            >
-              Log in
-            </Link>
-            <Link to="/signup">
-              <Button size="sm">Start free</Button>
-            </Link>
-          </nav>
-        </div>
+    <div className="min-h-screen overflow-x-clip">
+      <header className="mx-auto flex h-20 max-w-6xl items-center justify-between px-6">
+        <Logo />
+        <nav className="flex items-center gap-1 sm:gap-3">
+          <a href="#pricing" className={`${buttonClass('ghost', 'sm')} max-sm:hidden`}>
+            Pricing
+          </a>
+          <Link to="/login" className={buttonClass('ghost', 'sm')}>
+            Sign in
+          </Link>
+          <Link to="/signup" className={buttonClass('primary', 'sm')}>
+            Start free
+          </Link>
+        </nav>
       </header>
 
-      {/* Hero */}
-      <section className="max-w-6xl mx-auto px-6 pt-20 pb-16 text-center">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-        >
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-surface-100 leading-[1.1] max-w-3xl mx-auto">
-            Turn your website into a{' '}
-            <span className="gradient-text">support chatbot</span> in 5 minutes
+      <main>
+        <section className="mx-auto max-w-6xl px-6 pt-12 pb-20 sm:pt-20">
+          <h1 className="max-w-[22ch] text-[clamp(2.6rem,7vw,5rem)] font-semibold leading-[1.02] tracking-[-0.03em] text-surface-50">
+            A chatbot that answers from your own pages
           </h1>
-          <p className="mt-6 text-lg text-surface-400 max-w-2xl mx-auto leading-relaxed">
-            Point ChatFlow at your pages or upload your documents. It answers
-            customer questions using only what you gave it — no invented
-            policies, no made-up prices.
-          </p>
-          <div className="mt-9 flex flex-col sm:flex-row gap-3 justify-center">
-            <Link to="/signup">
-              <Button size="lg">
-                Start free <ArrowRight size={16} />
-              </Button>
-            </Link>
-            <a href="#pricing">
-              <Button size="lg" variant="secondary">
-                See pricing
-              </Button>
-            </a>
-          </div>
-          <p className="mt-4 text-sm text-surface-600">
-            No credit card required · 100 free messages a month
-          </p>
-        </motion.div>
-      </section>
-
-      {/* How it works */}
-      <section className="max-w-6xl mx-auto px-6 py-16">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {[
-            {
-              icon: <Globe size={22} />,
-              title: 'Add your content',
-              body: 'Paste a page from your website, or upload a PDF. Most businesses start with their FAQ or pricing page.',
-            },
-            {
-              icon: <MessageSquare size={22} />,
-              title: 'It learns your answers',
-              body: 'We read the content and index it so the bot can quote your actual policies instead of guessing.',
-            },
-            {
-              icon: <Code size={22} />,
-              title: 'Paste one line of code',
-              body: 'A single script tag puts the chat widget on your site. Match it to your brand colours in a click.',
-            },
-          ].map((step, i) => (
-            <motion.div
-              key={step.title}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: i * 0.1 }}
-              className="glass rounded-xl p-6"
-            >
-              <div className="w-11 h-11 rounded-xl bg-primary-600/10 text-primary-400 flex items-center justify-center mb-4">
-                {step.icon}
-              </div>
-              <h3 className="font-semibold text-surface-100 mb-2">
-                {step.title}
-              </h3>
-              <p className="text-sm text-surface-400 leading-relaxed">
-                {step.body}
+          <div className="mt-7 flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
+            <p className="max-w-[54ch] text-lg leading-relaxed text-surface-300">
+              Give ChatFlow your website or documents. When a customer asks
+              something, it answers from the passage that covers it, and it's
+              set up to say so when nothing does.
+            </p>
+            <div className="shrink-0 lg:text-right">
+              <Link to="/signup" className={buttonClass('primary', 'lg')}>
+                Start free
+              </Link>
+              <p className="mt-3 text-sm text-surface-400">
+                100 messages a month, no card needed
               </p>
-            </motion.div>
-          ))}
-        </div>
-      </section>
+            </div>
+          </div>
 
-      {/* Embed snippet */}
-      <section className="max-w-3xl mx-auto px-6 py-10">
-        <p className="text-center text-sm text-surface-500 mb-4">
-          This is the entire installation.
-        </p>
-        <pre className="bg-surface-950 rounded-xl p-5 text-sm font-mono text-surface-300 overflow-x-auto border border-surface-800">
-{`<script
-  src="https://app.chatflow.ai/widget/chatflow-widget.iife.js"
-  data-bot-id="your-bot-id"
-  defer>
-</script>`}
-        </pre>
-      </section>
+          <div className="mt-16 sm:mt-20">
+            <SourceTrace />
+          </div>
+        </section>
 
-      {/* Pricing */}
-      <section id="pricing" className="max-w-6xl mx-auto px-6 py-20">
-        <div className="text-center mb-12">
-          <h2 className="text-3xl font-bold text-surface-100">
-            Simple pricing
+        <section className="bg-surface-900 py-20 sm:py-24">
+          <div className="mx-auto grid max-w-6xl gap-14 px-6 lg:grid-cols-2 lg:gap-20">
+            <div>
+              <h2 className="text-3xl font-semibold text-surface-50 sm:text-4xl">
+                From your FAQ page to a working chat
+              </h2>
+              <ol className="mt-10">
+                {steps.map((step, i) => (
+                  <li key={step.title} className="relative flex gap-5 pb-9 last:pb-0">
+                    {i < steps.length - 1 && (
+                      <span className="absolute left-[15px] top-8 bottom-0 w-0.5 bg-surface-700" />
+                    )}
+                    <span className="relative grid size-8 shrink-0 place-items-center rounded-full bg-primary-600 text-sm font-semibold text-white">
+                      {i + 1}
+                    </span>
+                    <div>
+                      <h3 className="text-lg font-semibold leading-8 text-surface-50">
+                        {step.title}
+                      </h3>
+                      <p className="mt-1 max-w-[46ch] leading-relaxed text-surface-300">
+                        {step.body}
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </div>
+
+            <div className="min-w-0 self-end">
+              <p className="mb-4 text-surface-300">
+                This is the whole installation. Your own bot ID is filled in for
+                you once you create a bot.
+              </p>
+              <EmbedSnippet />
+            </div>
+          </div>
+        </section>
+
+        <section id="pricing" className="mx-auto max-w-6xl px-6 py-20 sm:py-28">
+          <h2 className="text-3xl font-semibold text-surface-50 sm:text-4xl">
+            Start free, upgrade when you need more
           </h2>
-          <p className="mt-3 text-surface-400">
-            Start free. Upgrade when your customers start using it.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {plans?.map((plan) => {
-            const featured = plan.id === 'starter';
-            return (
-              <div
-                key={plan.id}
-                className={`
-                  glass rounded-xl p-7 flex flex-col
-                  ${featured ? 'border-primary-500/40 glow-sm' : ''}
-                `}
-              >
-                {featured && (
-                  <span className="self-start text-[11px] font-semibold uppercase tracking-wide px-2.5 py-1 rounded-md bg-primary-600/20 text-primary-300 mb-3">
-                    Most popular
-                  </span>
-                )}
-                <h3 className="font-semibold text-surface-100 text-lg">
-                  {plan.name}
-                </h3>
-                <p className="mt-3 mb-6">
-                  <span className="text-4xl font-bold text-surface-100">
-                    ${plan.priceUsd}
-                  </span>
-                  <span className="text-surface-500 text-sm"> /month</span>
-                </p>
-
-                <ul className="space-y-2.5 text-sm flex-1">
-                  {[
-                    `${plan.maxMessagesPerMonth.toLocaleString()} messages a month`,
-                    `${plan.maxBots} chatbot${plan.maxBots === 1 ? '' : 's'}`,
-                    `${plan.maxDocumentsPerBot} sources per bot`,
-                    plan.canRemoveBranding
-                      ? 'Remove ChatFlow branding'
-                      : 'ChatFlow badge shown',
-                    plan.historyRetentionDays === null
-                      ? 'Unlimited chat history'
-                      : `${plan.historyRetentionDays} days of chat history`,
-                  ].map((feature) => (
-                    <li key={feature} className="flex items-start gap-2.5">
-                      <Check
-                        size={15}
-                        className="text-primary-400 mt-0.5 shrink-0"
-                      />
-                      <span className="text-surface-300">{feature}</span>
-                    </li>
-                  ))}
-                </ul>
-
-                <Link to="/signup" className="mt-7">
-                  <Button
-                    className="w-full"
-                    variant={featured ? 'primary' : 'secondary'}
+          {isError && (
+            <p className="mt-6 text-surface-300">
+              Prices couldn't be loaded. Refresh the page to try again.
+            </p>
+          )}
+          {plans && (
+            <div className="panel mt-10 grid divide-y divide-surface-700/60 md:grid-cols-3 md:divide-x md:divide-y-0">
+              {plans.map((plan) => (
+                <div key={plan.id} className="flex flex-col p-7 lg:p-9">
+                  <h3 className="text-lg font-semibold text-surface-100">{plan.name}</h3>
+                  <p className="mt-3 text-surface-400">
+                    <span className="font-display text-5xl font-semibold tracking-tight text-surface-50">
+                      ${plan.priceUsd}
+                    </span>{' '}
+                    a month
+                  </p>
+                  <ul className="mt-7 mb-9 flex-1 space-y-3 text-surface-300">
+                    {[
+                      `${plan.maxMessagesPerMonth.toLocaleString()} messages a month`,
+                      `${plan.maxBots} chatbot${plan.maxBots === 1 ? '' : 's'}`,
+                      `${plan.maxDocumentsPerBot} sources per bot`,
+                      plan.canRemoveBranding
+                        ? 'Remove ChatFlow branding'
+                        : 'ChatFlow badge shown',
+                      plan.historyRetentionDays === null
+                        ? 'Unlimited chat history'
+                        : `${plan.historyRetentionDays} days of chat history`,
+                    ].map((feature) => (
+                      <li key={feature} className="flex items-start gap-3">
+                        <Check
+                          size={17}
+                          className="mt-1 shrink-0 text-primary-400"
+                          aria-hidden="true"
+                        />
+                        {feature}
+                      </li>
+                    ))}
+                  </ul>
+                  <Link
+                    to="/signup"
+                    className={buttonClass(plan.id === 'starter' ? 'primary' : 'secondary')}
                   >
                     {plan.priceUsd === 0 ? 'Start free' : `Choose ${plan.name}`}
-                  </Button>
-                </Link>
-              </div>
-            );
-          })}
-        </div>
-      </section>
+                  </Link>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      </main>
 
-      {/* Footer */}
-      <footer className="border-t border-surface-800/60 mt-10">
-        <div className="max-w-6xl mx-auto px-6 py-10 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2.5">
-            <Bot size={16} className="text-primary-400" />
-            <span className="text-sm text-surface-500">
-              © {new Date().getFullYear()} ChatFlow
-            </span>
-          </div>
-          <div className="flex items-center gap-5 text-sm text-surface-500">
-            <Link to="/login" className="hover:text-surface-300 transition-colors">
-              Log in
-            </Link>
-            <Link to="/signup" className="hover:text-surface-300 transition-colors">
-              Sign up
-            </Link>
+      <footer className="border-t border-surface-800">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-10 text-sm text-surface-400">
+          <Logo size={26} />
+          <div className="flex gap-6">
+            <Link to="/login" className="hover:text-surface-100">Sign in</Link>
+            <Link to="/signup" className="hover:text-surface-100">Create an account</Link>
+            <span>© {new Date().getFullYear()} ChatFlow</span>
           </div>
         </div>
       </footer>

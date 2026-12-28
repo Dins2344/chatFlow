@@ -1,148 +1,119 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useBots } from '../hooks/useBots';
 import { useChatSessions, useSessionMessages } from '../hooks/useChat';
 import { PageLoader } from '../components/ui/Spinner';
-import { MessageSquare, Bot as BotIcon, Clock, ChevronRight } from 'lucide-react';
-import { motion } from 'framer-motion';
 
 export function ChatHistoryPage() {
   const { data: bots, isLoading: botsLoading } = useBots();
   const [selectedBotId, setSelectedBotId] = useState<string | null>(null);
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
 
-  const { data: sessions } = useChatSessions(selectedBotId || '');
+  // Most accounts have one bot, so start on it rather than on an empty screen.
+  const botId = selectedBotId ?? bots?.[0]?._id ?? '';
+
+  const { data: sessions, isLoading: sessionsLoading } = useChatSessions(botId);
   const { data: messages } = useSessionMessages(selectedSessionId || '');
 
   if (botsLoading) return <PageLoader />;
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-surface-100">Chat History</h1>
-        <p className="text-surface-400 text-sm mt-1">
-          View conversations from your bots
-        </p>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4" style={{ minHeight: '500px' }}>
-        {/* Bot selector */}
-        <div className="glass rounded-xl overflow-hidden">
-          <div className="px-4 py-3 border-b border-surface-800">
-            <h3 className="text-sm font-medium text-surface-300">Select Bot</h3>
-          </div>
-          <div className="p-2 space-y-1">
-            {bots?.map((bot) => (
-              <button
-                key={bot._id}
-                onClick={() => {
-                  setSelectedBotId(bot._id);
-                  setSelectedSessionId(null);
-                }}
-                className={`
-                  w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left transition-all text-sm cursor-pointer
-                  ${selectedBotId === bot._id
-                    ? 'bg-primary-600/15 text-primary-400'
-                    : 'text-surface-400 hover:bg-surface-800/50 hover:text-surface-200'
-                  }
-                `}
-              >
-                <BotIcon size={16} />
-                <span className="truncate">{bot.name}</span>
-                <ChevronRight size={14} className="ml-auto shrink-0 opacity-50" />
-              </button>
-            ))}
-            {(!bots || bots.length === 0) && (
-              <p className="text-sm text-surface-500 p-3 text-center">No bots</p>
-            )}
-          </div>
-        </div>
-
-        {/* Sessions */}
-        <div className="glass rounded-xl overflow-hidden">
-          <div className="px-4 py-3 border-b border-surface-800">
-            <h3 className="text-sm font-medium text-surface-300">Sessions</h3>
-          </div>
-          <div className="p-2 space-y-1 overflow-y-auto" style={{ maxHeight: '450px' }}>
-            {sessions?.map(({ session, messageCount }) => (
-              <button
-                key={session._id}
-                onClick={() => setSelectedSessionId(session._id)}
-                className={`
-                  w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left transition-all text-sm cursor-pointer
-                  ${selectedSessionId === session._id
-                    ? 'bg-primary-600/15 text-primary-400'
-                    : 'text-surface-400 hover:bg-surface-800/50 hover:text-surface-200'
-                  }
-                `}
-              >
-                <MessageSquare size={14} />
-                <div className="flex-1 min-w-0">
-                  <p className="truncate text-xs">
-                    Session {session._id.slice(-6)}
-                  </p>
-                  <div className="flex items-center gap-2 mt-0.5">
-                    <Clock size={10} className="text-surface-500" />
-                    <span className="text-xs text-surface-500">
-                      {new Date(session.createdAt).toLocaleDateString()}
-                    </span>
-                    <span className="text-xs text-surface-500">
-                      {messageCount} msgs
-                    </span>
-                  </div>
-                </div>
-              </button>
-            ))}
-            {!selectedBotId && (
-              <p className="text-sm text-surface-500 p-3 text-center">
-                Select a bot first
-              </p>
-            )}
-            {selectedBotId && (!sessions || sessions.length === 0) && (
-              <p className="text-sm text-surface-500 p-3 text-center">
-                No sessions yet
-              </p>
-            )}
-          </div>
-        </div>
-
-        {/* Messages */}
-        <div className="glass rounded-xl overflow-hidden flex flex-col">
-          <div className="px-4 py-3 border-b border-surface-800">
-            <h3 className="text-sm font-medium text-surface-300">Messages</h3>
-          </div>
-          <div
-            className="flex-1 overflow-y-auto p-4 space-y-3"
-            style={{ maxHeight: '450px' }}
+    <div className="space-y-8">
+      <header className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="text-4xl font-semibold tracking-tight text-surface-50">Conversations</h1>
+        {bots && bots.length > 0 && (
+          <select
+            aria-label="Bot"
+            value={botId}
+            onChange={(e) => {
+              setSelectedBotId(e.target.value);
+              setSelectedSessionId(null);
+            }}
+            className="field w-auto max-w-full"
           >
-            {messages?.map((msg, i) => (
-              <motion.div
-                key={msg._id}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: i * 0.03 }}
-                className={`flex ${msg.role === 'user' ? 'justify-end' : ''}`}
-              >
-                <div
-                  className={`
-                    max-w-[90%] px-3.5 py-2.5 rounded-xl text-xs leading-relaxed
-                    ${msg.role === 'user'
-                      ? 'bg-primary-600/20 text-primary-200'
-                      : 'bg-surface-800 text-surface-300'
-                    }
-                  `}
-                >
-                  {msg.content}
-                </div>
-              </motion.div>
+            {bots.map((bot) => (
+              <option key={bot._id} value={bot._id}>
+                {bot.name}
+              </option>
             ))}
+          </select>
+        )}
+      </header>
+
+      {!bots?.length ? (
+        <p className="text-surface-300">
+          Conversations appear here once you{' '}
+          <Link to="/bots" className="link">
+            create a bot
+          </Link>{' '}
+          and visitors start using it.
+        </p>
+      ) : sessionsLoading ? (
+        <PageLoader />
+      ) : !sessions?.length ? (
+        <p className="text-surface-300">
+          Nobody has messaged this bot yet.{' '}
+          <Link to={`/bots/${botId}`} className="link">
+            Put it on your site
+          </Link>{' '}
+          or try it yourself to see a conversation here.
+        </p>
+      ) : (
+        <div className="panel grid overflow-hidden lg:h-[70vh] lg:grid-cols-[20rem_minmax(0,1fr)]">
+          <ul className="max-h-72 overflow-y-auto border-b border-surface-700/50 p-2 lg:max-h-none lg:border-b-0 lg:border-r">
+            {sessions.map(({ session, messageCount, lastMessage }) => {
+              const selected = selectedSessionId === session._id;
+              return (
+                <li key={session._id}>
+                  <button
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => setSelectedSessionId(session._id)}
+                    className={`w-full rounded-lg px-3 py-3 text-left transition-colors ${
+                      selected ? 'bg-primary-600 text-white' : 'hover:bg-surface-800'
+                    }`}
+                  >
+                    <span className="block truncate text-sm font-medium">
+                      {lastMessage?.content ?? 'No messages'}
+                    </span>
+                    <span
+                      className={`mt-1 flex justify-between gap-3 text-sm tabular-nums ${
+                        selected ? 'text-white' : 'text-surface-400'
+                      }`}
+                    >
+                      <span>
+                        {new Date(session.createdAt).toLocaleString(undefined, {
+                          dateStyle: 'medium',
+                          timeStyle: 'short',
+                        })}
+                      </span>
+                      <span className="shrink-0">{messageCount} msg</span>
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+
+          <div className="min-h-64 space-y-3 overflow-y-auto bg-surface-950/40 p-5 sm:p-7">
             {!selectedSessionId && (
-              <p className="text-sm text-surface-500 p-3 text-center">
-                Select a session to view messages
-              </p>
+              <p className="text-surface-400">Choose a conversation to read it.</p>
             )}
+            {messages?.map((msg) => (
+              <div
+                key={msg._id}
+                className={`w-fit max-w-[min(85%,60ch)] whitespace-pre-wrap break-words rounded-2xl px-4 py-3 text-[15px] leading-relaxed ${
+                  msg.role === 'user'
+                    ? 'ml-auto rounded-br-sm bg-primary-600 text-white'
+                    : 'rounded-bl-sm bg-surface-800 text-surface-100'
+                }`}
+              >
+                {msg.content}
+              </div>
+            ))}
           </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

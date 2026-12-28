@@ -1,122 +1,185 @@
 @import "tailwindcss";
+@import "@fontsource-variable/funnel-display/wght.css";
+@import "@fontsource-variable/funnel-sans/wght.css";
 
-/* ─── Custom Theme ────────────────────────────────── */
+/*
+ * Colour roles
+ *   surface  blue-violet ground and text, darkest at 950
+ *   primary  violet, for actions and selection
+ *   signal   marigold highlighter. Reserved for one meaning: "this came from
+ *            your content" (a sourced passage, or content being read). Using it
+ *            as a general accent would make that meaning disappear.
+ *   paper    the customer's own document
+ */
 @theme {
-  --color-primary-50: #eef2ff;
-  --color-primary-100: #e0e7ff;
-  --color-primary-200: #c7d2fe;
-  --color-primary-300: #a5b4fc;
-  --color-primary-400: #818cf8;
-  --color-primary-500: #6366f1;
-  --color-primary-600: #4f46e5;
-  --color-primary-700: #4338ca;
-  --color-primary-800: #3730a3;
-  --color-primary-900: #312e81;
+  --color-primary-200: #ddd6ff;
+  --color-primary-300: #c9bcff;
+  --color-primary-400: #ab9bff;
+  --color-primary-500: #8b76ff;
+  --color-primary-600: #6d55f5;
+  --color-primary-700: #5a41dd;
 
-  --color-surface-50: #f8fafc;
-  --color-surface-100: #f1f5f9;
-  --color-surface-200: #e2e8f0;
-  --color-surface-300: #cbd5e1;
-  --color-surface-400: #94a3b8;
-  --color-surface-500: #64748b;
-  --color-surface-600: #475569;
-  --color-surface-700: #334155;
-  --color-surface-800: #1e293b;
-  --color-surface-900: #0f172a;
-  --color-surface-950: #020617;
+  --color-surface-50: #faf9ff;
+  --color-surface-100: #f4f2fd;
+  --color-surface-200: #e2dff5;
+  --color-surface-300: #cbc6e8;
+  --color-surface-400: #b0a9d8;
+  --color-surface-500: #9a92ca;
+  --color-surface-600: #6a629f;
+  --color-surface-700: #3a3373;
+  --color-surface-800: #272157;
+  --color-surface-900: #1a1640;
+  --color-surface-950: #120f2e;
 
-  --color-accent-cyan: #06b6d4;
-  --color-accent-emerald: #10b981;
-  --color-accent-amber: #f59e0b;
-  --color-accent-rose: #f43f5e;
+  --color-signal: #ffc64d;
+  --color-paper: #f7f5ff;
+  --color-ink: #1a1640;
 
-  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --font-sans: 'Funnel Sans Variable', system-ui, sans-serif;
+  --font-display: 'Funnel Display Variable', 'Funnel Sans Variable', system-ui, sans-serif;
+  --font-mono: ui-monospace, 'Cascadia Code', 'SF Mono', Menlo, Consolas, monospace;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* ─── Base Styles ─────────────────────────────────── */
 @layer base {
-  * {
-    @apply box-border;
+  html {
+    color-scheme: dark;
+    scrollbar-color: var(--color-surface-700) transparent;
+    scroll-behavior: smooth;
   }
 
   body {
     @apply bg-surface-950 text-surface-100 font-sans antialiased;
     min-height: 100vh;
+    accent-color: var(--color-primary-500);
+    caret-color: var(--color-signal);
   }
 
-  ::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
+  h1, h2, h3 {
+    font-family: var(--font-display);
+    text-wrap: balance;
   }
-  ::-webkit-scrollbar-track {
-    @apply bg-transparent;
+
+  button:not(:disabled), select, [role='button'] {
+    cursor: pointer;
   }
-  ::-webkit-scrollbar-thumb {
-    @apply bg-surface-700 rounded-full;
+
+  ::selection {
+    background: var(--color-signal);
+    color: var(--color-ink);
   }
-  ::-webkit-scrollbar-thumb:hover {
-    @apply bg-surface-600;
+
+  :focus-visible {
+    outline: 2px solid var(--color-primary-300);
+    outline-offset: 2px;
   }
 }
 
-/* ─── Utility Classes ─────────────────────────────── */
-@layer utilities {
-  .glass {
-    background: rgba(15, 23, 42, 0.6);
-    backdrop-filter: blur(16px);
-    border: 1px solid rgba(148, 163, 184, 0.1);
+@layer components {
+  .panel {
+    background: var(--color-surface-900);
+    border: 1px solid color-mix(in srgb, var(--color-surface-600) 35%, transparent);
+    border-radius: 14px;
   }
 
-  .glass-light {
-    background: rgba(30, 41, 59, 0.5);
-    backdrop-filter: blur(12px);
-    border: 1px solid rgba(148, 163, 184, 0.08);
+  .field {
+    @apply w-full px-3.5 py-2.5 rounded-lg text-sm bg-surface-950 text-surface-100
+      border border-surface-700 placeholder:text-surface-500 transition-colors
+      hover:border-surface-600 focus:border-primary-400 focus:outline-2
+      focus:outline-offset-0 focus:outline-primary-500/40;
   }
 
-  .gradient-primary {
-    background: linear-gradient(135deg, var(--color-primary-500) 0%, var(--color-accent-cyan) 100%);
+  .link {
+    @apply text-primary-300 underline decoration-primary-600 underline-offset-4
+      transition-colors hover:text-primary-200 hover:decoration-primary-300;
   }
 
-  .gradient-text {
-    background: linear-gradient(135deg, var(--color-primary-400) 0%, var(--color-accent-cyan) 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-  }
-
-  .glow {
-    box-shadow: 0 0 20px rgba(99, 102, 241, 0.3), 0 0 40px rgba(99, 102, 241, 0.1);
-  }
-
-  .glow-sm {
-    box-shadow: 0 0 10px rgba(99, 102, 241, 0.2);
-  }
-
-  .animate-float {
-    animation: float 3s ease-in-out infinite;
+  .icon-button {
+    @apply inline-flex items-center justify-center size-9 shrink-0 rounded-lg
+      text-surface-400 transition-colors hover:bg-surface-800 hover:text-surface-100;
   }
 }
 
-@keyframes float {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-6px); }
+/* ─── The trace: a line from an answer to its source ─── */
+@keyframes trace-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes mark-in {
+  from { background-size: 0% 100%; }
+  to { background-size: 100% 100%; }
+}
+@keyframes trace-travel {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(350%); }
 }
 
-/* ─── Skeleton Loading ────────────────────────────── */
-@keyframes shimmer {
-  0% { background-position: -200% 0; }
-  100% { background-position: 200% 0; }
+.trace-path {
+  stroke-dasharray: 1;
+  animation: trace-draw 0.7s var(--ease-out-expo) both;
 }
 
-.skeleton {
-  background: linear-gradient(
-    90deg,
-    var(--color-surface-800) 25%,
-    var(--color-surface-700) 50%,
-    var(--color-surface-800) 75%
-  );
-  background-size: 200% 100%;
-  animation: shimmer 1.5s infinite;
-  border-radius: 8px;
+.trace-mark {
+  background: linear-gradient(var(--color-signal), var(--color-signal)) no-repeat left / 100% 100%;
+  color: var(--color-ink);
+  border-radius: 3px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  padding: 0.1em 0.2em;
+  margin-inline: -0.2em;
+  animation: mark-in 0.5s 0.45s var(--ease-out-expo) both;
+}
+
+/* A document being read. */
+.trace-progress {
+  position: relative;
+  height: 2px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--color-surface-700);
+}
+.trace-progress::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 30%;
+  border-radius: inherit;
+  background: var(--color-signal);
+  animation: trace-travel 1.6s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+
+/* ─── Dialog ──────────────────────────────────────── */
+.dialog {
+  margin: auto;
+  width: calc(100% - 2rem);
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  color: inherit;
+  border: 1px solid var(--color-surface-700);
+  border-radius: 18px;
+  background: var(--color-surface-900);
+  box-shadow: 0 24px 64px rgb(8 5 30 / 0.6);
+  transition: opacity 0.25s, translate 0.25s var(--ease-out-expo);
+}
+.dialog:modal { overscroll-behavior: contain; }
+.dialog::backdrop {
+  background: rgb(11 8 32 / 0.72);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+@starting-style {
+  .dialog[open] { opacity: 0; translate: 0 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  /* Leave a visible, still indicator rather than parking it off-screen. */
+  .trace-progress::after { animation: none !important; width: 100%; opacity: 0.6; }
 }

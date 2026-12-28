@@ -36,7 +36,7 @@ export interface IBot {
 
 const widgetConfigSchema = new Schema<IWidgetConfig>(
   {
-    primaryColor: { type: String, default: '#6366f1' },
+    primaryColor: { type: String, default: '#6d55f5' },
     title: { type: String, default: 'Chat with us' },
     welcomeMessage: {
       type: String,
