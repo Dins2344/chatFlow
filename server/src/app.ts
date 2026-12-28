@@ -15,6 +15,7 @@ import {
 } from './modules/billing/billing.routes.js';
 import { statsRoutes } from './modules/stats/stats.routes.js';
 
+import fs from 'fs';
 import path from 'path';
 
 const app = express();
@@ -93,6 +94,19 @@ app.use('/api/stats', strictCors, statsRoutes);
 // Widget surfaces: reachable from any customer domain.
 app.use('/api/chat', publicWidgetCors, chatRoutes);
 app.use('/api/widget', publicWidgetCors, widgetRoutes);
+
+// ─── Dashboard SPA ──────────────────────────────────
+// Lets one service host everything (see render.yaml). Inert where the build is
+// absent: the Docker image omits it, and nginx or Vite serves it instead.
+const dashboardDistPath = path.resolve(__dirname, '../../apps/dashboard/dist');
+if (fs.existsSync(path.join(dashboardDistPath, 'index.html'))) {
+  app.use(express.static(dashboardDistPath));
+  // React Router owns the remaining paths. API and asset misses must stay 404s:
+  // answering them with HTML turns a clear error into a confusing parse failure.
+  app.get(/^\/(?!api\/|widget\/|assets\/)/, (_req, res) => {
+    res.sendFile(path.join(dashboardDistPath, 'index.html'));
+  });
+}
 
 // ─── 404 Handler ────────────────────────────────────
 app.use((_req, res) => {
