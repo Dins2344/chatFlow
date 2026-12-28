@@ -19,9 +19,19 @@ Read the root `CLAUDE.md` first.
 - Mounts into `#chatflow-widget-root`, which it creates.
 - Session ID persists in `localStorage` under `cf_session_${botId}`.
 - Fetches `/api/widget/:botId/config` for theming and falls back to hardcoded defaults if that request fails. **Keep that fallback working** — a config outage should degrade to a plain widget, not a broken page.
-- Full-screen below 480px.
+- Full-screen at 480px and below. The launcher is hidden while open there, because it covered the send button.
+
+## Look and accessibility
+
+- **The customer picks the brand colour, so never hardcode text on top of it.** Use `readableOn(primaryColor)`, which returns dark or white text. The dashboard preview has a copy; change both together.
+- **Keep the input at 16px.** iOS Safari zooms the host page when a smaller input is focused.
+- **Keep it usable by keyboard:** opening focuses the input, Escape closes, and focus returns to the launcher.
+- Animations must respect `prefers-reduced-motion`.
 
 ## Changing the widget
+
+A release restyles the chat on every customer's live site at once. Call out visual changes in the pull request.
+
 
 The build output must be regenerated for changes to appear: `pnpm --filter @chatflow/widget build`. The server serves the built file from `packages/widget/dist` via `/widget`. A dev-server change alone does nothing for the embed.
 

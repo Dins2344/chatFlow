@@ -8,167 +8,163 @@ const STYLES = `
     box-sizing: border-box;
     margin: 0;
     padding: 0;
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    letter-spacing: normal;
+    text-transform: none;
+  }
+  .cf-widget-container :focus-visible {
+    outline: 2px solid #1a1830;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 2px #ffffff;
   }
 
   .cf-trigger {
     position: fixed;
     z-index: 99999;
-    width: 56px;
-    height: 56px;
-    border-radius: 50%;
+    width: 58px;
+    height: 58px;
+    border-radius: 20px 20px 6px 20px;
     border: none;
     cursor: pointer;
     display: flex;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 4px 20px rgba(0,0,0,0.3);
-    transition: transform 0.2s, box-shadow 0.2s;
+    box-shadow: 0 8px 24px rgba(20,16,50,0.28);
+    transition: transform 0.2s cubic-bezier(0.16,1,0.3,1);
   }
-  .cf-trigger:hover {
-    transform: scale(1.08);
-    box-shadow: 0 6px 28px rgba(0,0,0,0.4);
-  }
+  .cf-trigger:hover { transform: translateY(-2px); }
   .cf-trigger.bottom-right { bottom: 20px; right: 20px; }
-  .cf-trigger.bottom-left { bottom: 20px; left: 20px; }
+  .cf-trigger.bottom-left { bottom: 20px; left: 20px; border-radius: 20px 20px 20px 6px; }
 
   .cf-panel {
     position: fixed;
     z-index: 99998;
     width: 380px;
-    height: 520px;
-    border-radius: 16px;
+    height: min(580px, calc(100vh - 112px));
+    border-radius: 20px;
     overflow: hidden;
     display: flex;
     flex-direction: column;
-    background: #0f172a;
-    border: 1px solid rgba(148,163,184,0.12);
-    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
-    animation: cf-slide-up 0.3s ease;
+    background: #ffffff;
+    color: #1a1830;
+    box-shadow: 0 1px 3px rgba(20,16,50,0.12), 0 24px 60px rgba(20,16,50,0.26);
+    animation: cf-open 0.32s cubic-bezier(0.16,1,0.3,1);
   }
-  .cf-panel.bottom-right { bottom: 86px; right: 20px; }
-  .cf-panel.bottom-left { bottom: 86px; left: 20px; }
+  .cf-panel.bottom-right { bottom: 92px; right: 20px; transform-origin: bottom right; }
+  .cf-panel.bottom-left { bottom: 92px; left: 20px; transform-origin: bottom left; }
 
-  @media (max-width: 480px) {
-    .cf-panel {
-      width: 100vw;
-      height: 100vh;
-      bottom: 0 !important;
-      right: 0 !important;
-      left: 0 !important;
-      border-radius: 0;
-    }
-  }
-
-  @keyframes cf-slide-up {
-    from { opacity: 0; transform: translateY(16px); }
-    to { opacity: 1; transform: translateY(0); }
+  @keyframes cf-open {
+    from { opacity: 0; transform: translateY(10px) scale(0.96); }
+    to { opacity: 1; transform: none; }
   }
 
   .cf-header {
-    padding: 16px 20px;
+    padding: 10px 10px 10px 20px;
     display: flex;
     align-items: center;
+    justify-content: space-between;
     gap: 12px;
-    border-bottom: 1px solid rgba(148,163,184,0.1);
   }
-  .cf-header-icon {
-    width: 36px;
-    height: 36px;
-    border-radius: 10px;
+  .cf-header-title {
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.3;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .cf-header-close {
+    width: 40px;
+    height: 40px;
+    flex: none;
     display: flex;
     align-items: center;
     justify-content: center;
-  }
-  .cf-header-title {
-    color: #f1f5f9;
-    font-size: 15px;
-    font-weight: 600;
-  }
-  .cf-header-close {
-    margin-left: auto;
-    background: none;
+    background: transparent;
     border: none;
-    color: #94a3b8;
+    color: inherit;
     cursor: pointer;
-    padding: 4px;
-    border-radius: 6px;
-    font-size: 18px;
-    line-height: 1;
+    border-radius: 10px;
   }
-  .cf-header-close:hover { background: rgba(148,163,184,0.1); color: #e2e8f0; }
+  .cf-header-close:hover { background: rgba(127,127,127,0.25); }
 
   .cf-messages {
     flex: 1;
     overflow-y: auto;
-    padding: 16px;
+    overscroll-behavior: contain;
+    padding: 18px 16px;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 10px;
+    scrollbar-width: thin;
+    scrollbar-color: #c9c6d8 transparent;
   }
-  .cf-messages::-webkit-scrollbar { width: 4px; }
-  .cf-messages::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
 
   .cf-msg {
     max-width: 85%;
     padding: 10px 14px;
     border-radius: 16px;
-    font-size: 13px;
+    font-size: 14.5px;
     line-height: 1.5;
-    word-break: break-word;
+    overflow-wrap: anywhere;
   }
   .cf-msg-user {
     align-self: flex-end;
-    color: white;
     border-bottom-right-radius: 4px;
   }
   .cf-msg-bot {
     align-self: flex-start;
-    background: #1e293b;
-    color: #e2e8f0;
+    background: #f0eff6;
+    color: #1a1830;
     border-bottom-left-radius: 4px;
   }
+  .cf-msg-bot a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 
   .cf-typing {
     align-self: flex-start;
     display: flex;
-    gap: 4px;
-    padding: 12px 16px;
-    background: #1e293b;
+    gap: 5px;
+    padding: 15px 16px;
+    background: #f0eff6;
     border-radius: 16px;
     border-bottom-left-radius: 4px;
   }
   .cf-dot {
     width: 6px; height: 6px;
-    background: #64748b;
+    background: #6b6880;
     border-radius: 50%;
-    animation: cf-bounce 1.2s infinite;
+    animation: cf-pulse 1.2s infinite;
   }
   .cf-dot:nth-child(2) { animation-delay: 0.15s; }
   .cf-dot:nth-child(3) { animation-delay: 0.3s; }
-  @keyframes cf-bounce {
-    0%, 60%, 100% { transform: translateY(0); }
-    30% { transform: translateY(-6px); }
+  @keyframes cf-pulse {
+    0%, 60%, 100% { opacity: 0.3; }
+    30% { opacity: 1; }
   }
 
   .cf-input-area {
-    padding: 12px 16px;
-    border-top: 1px solid rgba(148,163,184,0.1);
+    margin: 0 14px 14px;
+    padding: 5px;
+    border: 1px solid #8f8ca3;
+    border-radius: 14px;
+    background: #ffffff;
     display: flex;
-    gap: 8px;
+    gap: 6px;
   }
+  .cf-input-area:focus-within { border-color: #1a1830; box-shadow: 0 0 0 1px #1a1830; }
   .cf-input {
     flex: 1;
-    padding: 10px 14px;
-    border-radius: 12px;
-    border: 1px solid #334155;
-    background: #1e293b;
-    color: #e2e8f0;
-    font-size: 13px;
-    outline: none;
+    min-width: 0;
+    padding: 8px 10px;
+    border: none;
+    background: transparent;
+    color: #1a1830;
+    /* 16px: iOS Safari zooms the host page when a smaller input is focused. */
+    font-size: 16px;
+    line-height: 1.4;
   }
-  .cf-input:focus { border-color: #6366f1; }
-  .cf-input::placeholder { color: #64748b; }
+  .cf-widget-container .cf-input:focus { outline: none; box-shadow: none; }
+  .cf-input::placeholder { color: #6b6880; opacity: 1; }
 
   /* Markdown output. Tight margins because these live inside chat bubbles. */
   .cf-md-p { margin: 0 0 6px; }
@@ -180,14 +176,14 @@ const STYLES = `
   .cf-md-list:last-child { margin-bottom: 0; }
   .cf-md-list li { margin: 2px 0; }
   .cf-code {
-    background: rgba(148,163,184,0.18);
+    background: rgba(26,24,48,0.09);
     border-radius: 4px;
     padding: 1px 4px;
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     font-size: 0.9em;
   }
   .cf-md-pre {
-    background: rgba(15,23,42,0.6);
+    background: rgba(26,24,48,0.07);
     border-radius: 8px;
     padding: 8px 10px;
     margin: 0 0 6px;
@@ -196,42 +192,53 @@ const STYLES = `
   .cf-md-pre:last-child { margin-bottom: 0; }
   .cf-md-pre code {
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 12px;
+    font-size: 12.5px;
     white-space: pre;
   }
 
   .cf-branding {
-    padding: 0 16px 10px;
+    padding: 0 16px 12px;
     text-align: center;
-    font-size: 11px;
-    color: #64748b;
+    font-size: 12px;
+    color: #6b6880;
   }
   .cf-branding a {
-    color: #94a3b8;
+    color: #3d3a55;
     text-decoration: none;
-    font-weight: 500;
+    font-weight: 600;
   }
   .cf-branding a:hover { text-decoration: underline; }
 
   .cf-send {
-    width: 38px;
-    height: 38px;
+    width: 40px;
+    height: 40px;
+    flex: none;
     border-radius: 10px;
     border: none;
-    color: white;
     cursor: pointer;
     display: flex;
     align-items: center;
     justify-content: center;
     transition: opacity 0.2s;
   }
-  .cf-send:disabled { opacity: 0.5; cursor: not-allowed; }
+  .cf-send:disabled { opacity: 0.45; cursor: not-allowed; }
 
-  .cf-welcome {
-    text-align: center;
-    padding: 40px 20px;
-    color: #94a3b8;
-    font-size: 13px;
+  @media (max-width: 480px) {
+    .cf-panel, .cf-panel.bottom-right, .cf-panel.bottom-left {
+      inset: 0;
+      width: auto;
+      height: 100vh;
+      height: 100dvh;
+      border-radius: 0;
+    }
+    /* The full-screen panel has its own close button, and the launcher would
+       otherwise sit on top of the send button. */
+    .cf-trigger-open { display: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cf-panel, .cf-dot { animation: none; }
+    .cf-trigger { transition: none; }
   }
 `;
 
@@ -272,6 +279,20 @@ function friendlyError(status: number): string {
   return 'Sorry, something went wrong. Please try again.';
 }
 
+/**
+ * Dark or white text, whichever is legible on the customer's brand colour.
+ * Mirrored in the dashboard's BotDetailPage so its preview matches.
+ */
+function readableOn(hex: string): string {
+  const full = hex.replace(/^#(.)(.)(.)$/, '#$1$1$2$2$3$3');
+  const channels = [1, 3, 5].map((i) => {
+    const c = parseInt(full.slice(i, i + 2), 16) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  const luminance = 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+  return luminance > 0.2 ? '#1a1830' : '#ffffff';
+}
+
 // ─── Widget Component ─────────────────────────────
 function ChatWidget({
   botId,
@@ -290,6 +311,22 @@ function ChatWidget({
     () => localStorage.getItem(`cf_session_${botId}`)
   );
   const messagesRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const brand = {
+    background: config.primaryColor,
+    color: readableOn(config.primaryColor),
+  };
+
+  useEffect(() => {
+    if (open) inputRef.current?.focus();
+  }, [open]);
+
+  const close = () => {
+    setOpen(false);
+    // The launcher is hidden on phones while open, so wait for it to return.
+    requestAnimationFrame(() => triggerRef.current?.focus());
+  };
 
   useEffect(() => {
     messagesRef.current?.scrollTo({
@@ -343,7 +380,7 @@ function ChatWidget({
     } catch {
       setMessages((prev) => [
         ...prev,
-        { role: 'assistant', content: '⚠️ Connection error. Please try again.' },
+        { role: 'assistant', content: 'That didn’t send. Check your connection and try again.' },
       ]);
     } finally {
       setLoading(false);
@@ -354,44 +391,35 @@ function ChatWidget({
     <div className="cf-widget-container">
       {/* Chat Panel */}
       {open && (
-        <div className={`cf-panel ${config.position}`}>
-          <div className="cf-header">
-            <div
-              className="cf-header-icon"
-              style={{ background: `${config.primaryColor}20` }}
-            >
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke={config.primaryColor}
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-              </svg>
-            </div>
+        <div
+          className={`cf-panel ${config.position}`}
+          role="dialog"
+          aria-label={config.title}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') close();
+          }}
+        >
+          <div className="cf-header" style={brand}>
             <span className="cf-header-title">{config.title}</span>
-            <button className="cf-header-close" onClick={() => setOpen(false)}>
-              ✕
+            <button
+              type="button"
+              className="cf-header-close"
+              onClick={close}
+              aria-label="Close chat"
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                <path d="M6 6l12 12M18 6L6 18" />
+              </svg>
             </button>
           </div>
 
-          <div className="cf-messages" ref={messagesRef}>
-            {messages.length === 0 && (
-              <div className="cf-welcome">{config.welcomeMessage}</div>
-            )}
+          <div className="cf-messages" ref={messagesRef} role="log">
+            <div className="cf-msg cf-msg-bot">{config.welcomeMessage}</div>
             {messages.map((msg, i) => (
               <div
                 key={i}
                 className={`cf-msg ${msg.role === 'user' ? 'cf-msg-user' : 'cf-msg-bot'}`}
-                style={
-                  msg.role === 'user'
-                    ? { background: config.primaryColor }
-                    : undefined
-                }
+                style={msg.role === 'user' ? brand : undefined}
               >
                 {msg.role === 'assistant' ? (
                   <Markdown content={msg.content} />
@@ -401,7 +429,7 @@ function ChatWidget({
               </div>
             ))}
             {loading && (
-              <div className="cf-typing">
+              <div className="cf-typing" role="status" aria-label="Writing a reply">
                 <div className="cf-dot" />
                 <div className="cf-dot" />
                 <div className="cf-dot" />
@@ -411,16 +439,19 @@ function ChatWidget({
 
           <form className="cf-input-area" onSubmit={handleSend}>
             <input
+              ref={inputRef}
               className="cf-input"
+              aria-label="Message"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Type a message..."
+              placeholder="Type a message"
             />
             <button
               type="submit"
               className="cf-send"
+              aria-label="Send"
               disabled={!input.trim() || loading}
-              style={{ background: config.primaryColor }}
+              style={brand}
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <line x1="22" y1="2" x2="11" y2="13" />
@@ -446,17 +477,21 @@ function ChatWidget({
 
       {/* Trigger Button */}
       <button
-        className={`cf-trigger ${config.position}`}
-        onClick={() => setOpen(!open)}
-        style={{ background: config.primaryColor }}
+        ref={triggerRef}
+        type="button"
+        className={`cf-trigger ${config.position}${open ? ' cf-trigger-open' : ''}`}
+        onClick={() => (open ? close() : setOpen(true))}
+        style={brand}
+        aria-label={open ? 'Close chat' : 'Open chat'}
+        aria-expanded={open}
       >
         {open ? (
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <line x1="18" y1="6" x2="6" y2="18" />
             <line x1="6" y1="6" x2="18" y2="18" />
           </svg>
         ) : (
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
           </svg>
         )}
@@ -499,7 +534,7 @@ function init() {
     .then((res) => res.json())
     .then((data) => {
       const config: WidgetConfig = data.data?.widgetConfig || {
-        primaryColor: '#6366f1',
+        primaryColor: '#6d55f5',
         title: 'Chat with us',
         welcomeMessage: 'Hi! 👋 How can I help you today?',
         position: 'bottom-right',
@@ -522,7 +557,7 @@ function init() {
           botId={botId}
           apiUrl={apiUrl}
           config={{
-            primaryColor: '#6366f1',
+            primaryColor: '#6d55f5',
             title: 'Chat with us',
             welcomeMessage: 'Hi! 👋 How can I help you today?',
             position: 'bottom-right',

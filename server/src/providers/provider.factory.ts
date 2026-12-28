@@ -33,22 +33,26 @@ export function isChatProviderConfigured(name: ChatProviderName): boolean {
   }
 }
 
-/** Human-readable labels and the model each provider will actually use. */
+/**
+ * Human-readable labels and the model each provider will actually use.
+ *
+ * `comingSoon` models are shown but cannot be selected. Bots already using one
+ * keep working, so `getChatProvider` deliberately ignores the flag.
+ */
 export const CHAT_PROVIDER_INFO: Record<
   ChatProviderName,
-  { label: string; model: string }
+  { label: string; model: string; comingSoon: boolean }
 > = {
-  anthropic: { label: 'Claude', model: env.ANTHROPIC_MODEL },
-  openai: { label: 'OpenAI', model: env.OPENAI_MODEL },
-  gemini: { label: 'Google Gemini', model: env.GEMINI_MODEL },
+  anthropic: { label: 'Claude', model: env.ANTHROPIC_MODEL, comingSoon: false },
+  openai: { label: 'OpenAI', model: env.OPENAI_MODEL, comingSoon: true },
+  gemini: { label: 'Google Gemini', model: env.GEMINI_MODEL, comingSoon: true },
 };
 
 /** The provider catalogue, for the dashboard's model picker. */
 export function listChatProviders() {
   return (Object.keys(CHAT_PROVIDER_INFO) as ChatProviderName[]).map((id) => ({
     id,
-    label: CHAT_PROVIDER_INFO[id].label,
-    model: CHAT_PROVIDER_INFO[id].model,
+    ...CHAT_PROVIDER_INFO[id],
     configured: isChatProviderConfigured(id),
   }));
 }

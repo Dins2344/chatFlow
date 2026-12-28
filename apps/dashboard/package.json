@@ -11,26 +11,27 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "react": "^19.2.7",
-    "react-dom": "^19.2.7",
-    "react-router-dom": "^7.6.0",
+    "@fontsource-variable/funnel-display": "^6.0.0",
+    "@fontsource-variable/funnel-sans": "^6.0.0",
     "@tanstack/react-query": "^5.65.0",
-    "zustand": "^5.0.0",
     "axios": "^1.7.0",
     "lucide-react": "^0.475.0",
-    "framer-motion": "^12.0.0",
+    "react": "^19.2.7",
+    "react-dom": "^19.2.7",
+    "react-dropzone": "^14.3.5",
     "react-hot-toast": "^2.4.1",
-    "react-dropzone": "^14.3.5"
+    "react-router-dom": "^7.6.0",
+    "zustand": "^5.0.0"
   },
   "devDependencies": {
+    "@tailwindcss/vite": "^4.1.0",
     "@types/node": "^24.13.2",
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.2",
     "oxlint": "^1.69.0",
-    "typescript": "~6.0.2",
-    "vite": "^8.1.0",
     "tailwindcss": "^4.1.0",
-    "@tailwindcss/vite": "^4.1.0"
+    "typescript": "~6.0.2",
+    "vite": "^8.1.0"
   }
 }

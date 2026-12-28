@@ -1,21 +1,21 @@
-import { Outlet, NavLink, useNavigate } from 'react-router-dom';
+import { Link, Outlet, NavLink, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../stores/auth.store';
 import {
   LayoutDashboard,
   Bot,
   MessageSquare,
   LogOut,
-  Zap,
   Menu,
   X,
   CreditCard,
 } from 'lucide-react';
 import { useState } from 'react';
+import { Logo } from '../Logo';
 
 const navItems = [
-  { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
-  { to: '/bots', icon: Bot, label: 'My Bots' },
-  { to: '/history', icon: MessageSquare, label: 'Chat History' },
+  { to: '/dashboard', icon: LayoutDashboard, label: 'Overview' },
+  { to: '/bots', icon: Bot, label: 'Bots' },
+  { to: '/history', icon: MessageSquare, label: 'Conversations' },
   { to: '/billing', icon: CreditCard, label: 'Billing' },
 ];
 
@@ -30,110 +30,94 @@ export function AppLayout() {
   };
 
   return (
-    <div className="min-h-screen flex">
-      {/* Mobile overlay */}
+    <div className="min-h-screen lg:flex">
       {sidebarOpen && (
         <div
-          className="fixed inset-0 bg-black/50 z-40 lg:hidden"
+          className="fixed inset-0 z-40 bg-surface-950/80 lg:hidden"
           onClick={() => setSidebarOpen(false)}
         />
       )}
 
-      {/* Sidebar */}
+      {/* `invisible` while closed keeps the off-screen links out of tab order. */}
       <aside
+        id="sidebar"
         className={`
-          fixed lg:static inset-y-0 left-0 z-50
-          w-64 bg-surface-950 border-r border-surface-800
-          flex flex-col transition-transform duration-300
-          ${sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
+          fixed inset-y-0 left-0 z-50 flex w-64 flex-col bg-surface-900
+          transition-[translate,visibility] duration-300 ease-out-expo
+          lg:visible lg:sticky lg:top-0 lg:h-screen lg:shrink-0 lg:translate-x-0
+          ${sidebarOpen ? 'translate-x-0' : 'invisible -translate-x-full'}
         `}
       >
-        {/* Logo */}
-        <div className="flex items-center gap-3 px-6 py-5 border-b border-surface-800">
-          <div className="w-9 h-9 rounded-xl gradient-primary flex items-center justify-center">
-            <Zap size={18} className="text-white" />
-          </div>
-          <div>
-            <h1 className="font-bold text-surface-100 text-lg tracking-tight">
-              ChatFlow
-            </h1>
-            <p className="text-xs text-surface-500">AI Platform</p>
-          </div>
+        <div className="flex h-20 items-center justify-between px-5">
+          <Link to="/dashboard" className="rounded-lg">
+            <Logo />
+          </Link>
           <button
-            className="lg:hidden ml-auto p-1 text-surface-400 cursor-pointer"
+            type="button"
+            className="icon-button lg:hidden"
             onClick={() => setSidebarOpen(false)}
+            aria-label="Close menu"
           >
             <X size={20} />
           </button>
         </div>
 
-        {/* Navigation */}
-        <nav className="flex-1 px-3 py-4 space-y-1">
+        <nav className="flex-1 space-y-1 px-3 py-2">
           {navItems.map(({ to, icon: Icon, label }) => (
             <NavLink
               key={to}
               to={to}
               onClick={() => setSidebarOpen(false)}
               className={({ isActive }) =>
-                `flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium
-                transition-all duration-200
-                ${
+                `flex items-center gap-3 rounded-lg px-3 py-2.5 text-[15px] font-medium transition-colors ${
                   isActive
-                    ? 'bg-primary-600/15 text-primary-400 shadow-sm'
-                    : 'text-surface-400 hover:text-surface-200 hover:bg-surface-800/50'
+                    ? 'bg-primary-600 text-white'
+                    : 'text-surface-300 hover:bg-surface-800 hover:text-surface-50'
                 }`
               }
             >
-              <Icon size={18} />
+              <Icon size={18} aria-hidden="true" />
               {label}
             </NavLink>
           ))}
         </nav>
 
-        {/* User section */}
-        <div className="border-t border-surface-800 p-4">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-full bg-primary-600/20 flex items-center justify-center text-primary-400 text-sm font-bold">
-              {user?.name?.charAt(0).toUpperCase()}
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-surface-200 truncate">
-                {user?.name}
-              </p>
-              <p className="text-xs text-surface-500 truncate">{user?.email}</p>
-            </div>
-            <button
-              onClick={handleLogout}
-              className="p-2 rounded-lg hover:bg-surface-800 text-surface-500 hover:text-red-400 transition-colors cursor-pointer"
-              title="Logout"
-            >
-              <LogOut size={16} />
-            </button>
+        <div className="flex items-center gap-2 border-t border-surface-800 py-4 pl-5 pr-3">
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-medium text-surface-100">{user?.name}</p>
+            <p className="truncate text-sm text-surface-400">{user?.email}</p>
           </div>
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="icon-button"
+            aria-label="Sign out"
+            title="Sign out"
+          >
+            <LogOut size={17} />
+          </button>
         </div>
       </aside>
 
-      {/* Main content */}
-      <main className="flex-1 min-h-screen">
-        {/* Mobile header */}
-        <div className="lg:hidden flex items-center gap-3 px-4 py-3 border-b border-surface-800 bg-surface-950">
+      <div className="min-w-0 flex-1">
+        <div className="flex h-16 items-center gap-2 px-4 lg:hidden">
           <button
+            type="button"
             onClick={() => setSidebarOpen(true)}
-            className="p-2 rounded-lg hover:bg-surface-800 text-surface-400 cursor-pointer"
+            className="icon-button"
+            aria-label="Open menu"
+            aria-expanded={sidebarOpen}
+            aria-controls="sidebar"
           >
             <Menu size={20} />
           </button>
-          <div className="flex items-center gap-2">
-            <Zap size={16} className="text-primary-400" />
-            <span className="font-semibold text-surface-200">ChatFlow</span>
-          </div>
+          <Logo size={26} />
         </div>
 
-        {/* Page content */}
-        <div className="p-6 lg:p-8 max-w-7xl mx-auto">
+        <main className="mx-auto max-w-6xl px-5 pt-4 pb-16 sm:px-8 lg:px-12 lg:pt-12">
           <Outlet />
-        </div>
-      </main>
+        </main>
+      </div>
     </div>
   );
 }

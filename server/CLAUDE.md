@@ -21,7 +21,7 @@ The pgvector schema is created imperatively at boot by `initPgVector()` (`CREATE
 Split in two deliberately (`providers/ai-provider.interface.ts`):
 
 - **`EmbeddingProvider`** — OpenAI only, not selectable, always 1536-dim. `getEmbeddingProvider()` takes no argument.
-- **`ChatProvider`** — Anthropic (default), OpenAI, or Gemini, selected per bot via `bot.model`. `getChatProvider(name)`.
+- **`ChatProvider`** — Anthropic (default), OpenAI, or Gemini, stored per bot in `bot.model`. `getChatProvider(name)`. Only Anthropic can be chosen today; the others are marked `comingSoon` in `CHAT_PROVIDER_INFO`. To release one, set that flag to `false`. Bots already on a coming-soon model must keep working.
 
 Adding a chat provider means: implement `ChatProvider`, add a case to `getChatProvider`, extend the `ChatProviderName` union, the Mongoose enum in `bot.model.ts`, the zod enum in `bot.schema.ts`, and the dashboard's dropdown and type.
 
@@ -33,8 +33,12 @@ Assume it will be found and abused — bot IDs are printed in the embed snippet 
 
 1. `rateLimit({...})` with an `identify` that includes the bot ID, so one customer's traffic cannot throttle another's.
 2. `verifyBotOrigin` if it is bot-scoped.
-3. A quota check once billing exists.
+3. `enforceQuota`, if it can spend LLM or embedding tokens.
 4. Permissive CORS (`publicWidgetCors` in `app.ts`) — never add the customer's domain to the strict allowlist.
+
+## Serving the dashboard
+
+`app.ts` serves `apps/dashboard/dist` when that build exists, with a fallback to `index.html` for React Router paths. Register new API routes above that block. Misses under `/api`, `/widget` and `/assets` must stay 404s, because answering them with HTML turns a clear error into a confusing parse failure. `tests/dashboard-hosting.test.ts` covers this.
 
 ## Tests
 

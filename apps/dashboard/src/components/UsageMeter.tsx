@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
 import type { BillingStatus } from '../types';
 
 /**
@@ -18,51 +17,48 @@ export function UsageMeter({ billing }: { billing: BillingStatus }) {
   // Colour shifts before the limit, not at it — a warning that only appears
   // once service has stopped is not a warning.
   const bar =
-    pct >= 100 ? 'bg-red-500' : pct >= 80 ? 'bg-amber-500' : 'bg-primary-500';
+    pct >= 100 ? 'bg-rose-400' : pct >= 80 ? 'bg-orange-300' : 'bg-primary-500';
 
   const canUpgrade = plan.id !== 'pro';
 
   return (
-    <div className="glass rounded-xl p-5">
-      <div className="flex items-start justify-between mb-3">
-        <div>
-          <p className="text-sm text-surface-400">Messages this month</p>
-          <p className="text-xl font-semibold text-surface-100 mt-0.5">
+    <section className="panel p-6">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h2 className="text-lg font-semibold text-surface-50">Messages this month</h2>
+        <p className="tabular-nums text-surface-300">
+          <span className="font-semibold text-surface-50">
             {usage.messageCount.toLocaleString()}
-            <span className="text-surface-500 text-base font-normal">
-              {' '}/ {plan.maxMessagesPerMonth.toLocaleString()}
-            </span>
-          </p>
-        </div>
-        <span className="text-xs px-2.5 py-1 rounded-lg bg-surface-800 text-surface-300 font-medium">
-          {plan.name}
-        </span>
+          </span>{' '}
+          of {plan.maxMessagesPerMonth.toLocaleString()} on {plan.name}
+        </p>
       </div>
 
-      <div className="h-2 rounded-full bg-surface-800 overflow-hidden">
-        <motion.div
-          initial={{ width: 0 }}
-          animate={{ width: `${pct}%` }}
-          transition={{ duration: 0.5, ease: 'easeOut' }}
-          className={`h-full rounded-full ${bar}`}
+      <div
+        className="mt-4 h-2.5 overflow-hidden rounded-full bg-surface-800"
+        role="progressbar"
+        aria-label="Messages used this month"
+        aria-valuenow={pct}
+        aria-valuemin={0}
+        aria-valuemax={100}
+      >
+        <div
+          className={`h-full rounded-full transition-[width] duration-500 ease-out-expo ${bar}`}
+          style={{ width: `${pct}%` }}
         />
       </div>
 
-      <div className="flex items-center justify-between mt-3">
-        <p className="text-xs text-surface-500">
+      <div className="mt-3 flex items-center justify-between gap-4 text-sm">
+        <p className={usage.exceeded ? 'text-rose-300' : 'text-surface-400'}>
           {usage.exceeded
-            ? 'Limit reached — your bots have paused replying.'
-            : `${usage.remaining.toLocaleString()} remaining`}
+            ? 'Limit reached. Your bots have paused replying.'
+            : `${usage.remaining.toLocaleString()} left`}
         </p>
         {canUpgrade && (pct >= 80 || usage.exceeded) && (
-          <Link
-            to="/billing"
-            className="text-xs font-medium text-primary-400 hover:text-primary-300 transition-colors"
-          >
-            Upgrade →
+          <Link to="/billing" className="link font-medium">
+            Upgrade plan
           </Link>
         )}
       </div>
-    </div>
+    </section>
   );
 }
